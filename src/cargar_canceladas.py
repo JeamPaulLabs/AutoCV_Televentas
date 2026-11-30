@@ -145,19 +145,29 @@ def encontrar_columna(df, *candidatos) -> str | None:
 
 def detectar_hoja(wb, periodo, tipo) -> str | None:
     mes = MESES_ES[periodo.month]
+    mes_abrev = mes[:3]
     anio = str(periodo.year)[-2:]
-    candidatos = []
-    for name in wb.sheetnames:
-        n = normalizar_nombre_hoja(name)
-        if mes not in n or anio not in n:
-            continue
-        if tipo == "canceladas":
-            if "TMK" in n and "SUB" not in n:
-                candidatos.append(name)
-        else:  # subsanacion
-            if "SUB" in n and "TMK" in n:
-                candidatos.append(name)
-    return candidatos[0] if candidatos else None
+    for patron_mes in (mes, mes_abrev):
+        candidatos = []
+        for name in wb.sheetnames:
+            n = normalizar_nombre_hoja(name)
+            if anio not in n:
+                continue
+            if patron_mes == mes:
+                if mes not in n:
+                    continue
+            else:
+                if not re.search(rf"\b{mes_abrev}(?:\d|\b)", n):
+                    continue
+            if tipo == "canceladas":
+                if "TMK" in n and "SUB" not in n:
+                    candidatos.append(name)
+            else:  # subsanacion
+                if "SUB" in n and "TMK" in n:
+                    candidatos.append(name)
+        if candidatos:
+            return candidatos[0]
+    return None
 
 
 def leer_canceladas(archivo: Path, periodo: dt.date, hoja: str | None) -> pd.DataFrame:
