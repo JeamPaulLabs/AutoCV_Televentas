@@ -12,8 +12,8 @@ export default function Tabs({ tabs }) {
   useEffect(() => setSlot(document.getElementById("tabs-nav-equipo")), []);
 
   const nav = (
-    <div className="flex items-end justify-between gap-3 flex-wrap">
-      <div className="flex gap-1 flex-wrap" role="tablist" aria-label="Secciones del dashboard">
+    <div className="flex items-center justify-between gap-3 flex-wrap min-w-0">
+      <div className="flex gap-1 flex-wrap min-w-0" role="tablist" aria-label="Secciones del dashboard">
         {tabs.map((t) => (
           <button
             key={t.id}

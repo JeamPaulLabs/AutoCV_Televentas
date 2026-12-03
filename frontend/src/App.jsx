@@ -172,67 +172,27 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="header-sticky sticky top-0 z-20 px-4 md:px-6 py-2 flex flex-col gap-1.5 max-w-[1900px] mx-auto">
-        {/* Fila 1: marca + estado del periodo (izquierda), tema (derecha). */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-            <img src={tema === "claro" ? logoClaro : logoOscuro} alt="Xuma" className="h-9 w-auto object-contain flex-none" />
-            <div className="min-w-0 leading-tight">
-              <h1 className="text-sm font-extrabold tracking-wide text-white truncate">COMO VAMOS · TELEVENTAS</h1>
-              <p className="text-[11px] text-white/55 truncate">{mesNombre(periodo)} · Seguros Vanti — Zurich</p>
-            </div>
-            {data && (
-              <span
-                className="inline-block text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-md border border-white/30 text-white/80 whitespace-nowrap"
-                title={data.actualizado_en ? `Ilio actualizado: ${fmtActualizado(data.actualizado_en)}` : undefined}
-              >
-                {data.cerrado
-                  ? "CERRADO POR AUDITORÍA"
-                  : data.vista === "personal"
-                  ? "TU OPERACIÓN — en vivo"
-                  : "EN CURSO — en vivo"}
-              </span>
-            )}
-            {data?.puede_ver_equipo && (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={activarActualizacionIlio}
-                  disabled={actualizandoIlio}
-                  className="flex-none flex items-center justify-center w-7 h-7 rounded-full glass text-white/90 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  aria-label="Sincronizar Ilio"
-                  title="Sincronizar Ilio: trae las ventas más recientes del portal Ilio y las carga a la base de datos (tarda ~1-2 min)."
-                >
-                  <span className={`text-sm ${actualizandoIlio ? "animate-spin" : ""}`} aria-hidden="true">⟳</span>
-                </button>
-                <span
-                  className="text-[10px] text-white/50 max-w-[200px] truncate"
-                  title={mensajeIlio || (data?.actualizado_en ? `Ilio actualizado: ${fmtActualizado(data.actualizado_en)}` : undefined)}
-                >
-                  {mensajeIlio || (data?.actualizado_en ? `Ilio: ${fmtActualizado(data.actualizado_en)}` : null)}
-                </span>
-              </div>
-            )}
+      <header className="header-sticky sticky top-0 z-20 px-4 md:px-6 py-2 max-w-[1900px] mx-auto">
+        {/* Todo en una sola línea: marca + periodo, pestañas al centro,
+            estado/vista/tema a la derecha (mismo patrón que la barra de
+            "Gestión de Siniestros" de Promigas: título | subtítulo, pestañas
+            pill, luna pegada al final de la barra). */}
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* Marca + periodo (desplegable, reemplaza la fila de pastillas por mes). */}
+          <div className="flex items-center gap-2 flex-none">
+            <img src={tema === "claro" ? logoClaro : logoOscuro} alt="Xuma" className="h-8 w-auto object-contain flex-none" />
+            <h1 className="text-sm font-extrabold tracking-wide text-white whitespace-nowrap">COMO VAMOS · TELEVENTAS</h1>
+            <span className="text-white/25" aria-hidden="true">|</span>
+            <SelectorPeriodo periodos={PERIODOS} periodo={periodo} etiqueta={mesNombre} onCambiar={cambiarPeriodo} />
           </div>
-          <button
-            type="button"
-            onClick={alternarTema}
-            className="flex-none glass rounded-full w-7 h-7 text-sm text-white/90 hover:text-white transition-colors"
-            aria-label={tema === "claro" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}
-            title={tema === "claro" ? "Tema oscuro" : "Tema claro"}
-          >
-            {tema === "claro" ? "☾" : "☀"}
-          </button>
-        </div>
 
-        {/* Fila 2: navegación (periodo, mi vista, equipo) -- compacta. El mes vive
-            en un desplegable (antes era una pastilla por mes: mucho más ancho
-            para el mismo dato) con el periodo bien visible para poder revisarlo
-            de un vistazo. */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <SelectorPeriodo periodos={PERIODOS} periodo={periodo} etiqueta={mesNombre} onCambiar={cambiarPeriodo} />
-
-          <div className="flex items-center gap-2 flex-wrap">
+          {/* Pestañas de la vista equipo (Resumen, Vanti, Como vamos por asesor...)
+              + su barra de acciones (avisos, insights, descargar, WhatsApp) --
+              las pinta Tabs.jsx vía portal en este slot. En la vista personal,
+              el switch pequeño "Mi operación / Mi auditoría" ocupa este mismo
+              lugar. */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {data?.vista === "equipo" && <div id="tabs-nav-equipo" className="min-w-0 flex-1" />}
             {vistaActual === "personal" && analisisAud?.vista === "personal" && (
               <div className="glass rounded-full p-0.5 flex gap-0.5" role="tablist" aria-label="Pestañas de mi vista">
                 <button
@@ -271,6 +231,39 @@ export default function App() {
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Estado/Ilio, vista personal-equipo y tema -- siempre al final de la barra. */}
+          <div className="flex items-center gap-2 flex-none">
+            {data && (
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-white/70 whitespace-nowrap"
+                title={data.actualizado_en ? `Ilio actualizado: ${fmtActualizado(data.actualizado_en)}` : undefined}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full flex-none"
+                  style={{ background: data.cerrado ? "#8b90a8" : "#00cd93" }}
+                  aria-hidden="true"
+                />
+                {data.cerrado ? "CERRADO" : data.vista === "personal" ? "EN VIVO" : "EN CURSO"}
+              </span>
+            )}
+            {data?.puede_ver_equipo && (
+              <button
+                type="button"
+                onClick={activarActualizacionIlio}
+                disabled={actualizandoIlio}
+                className="flex-none flex items-center justify-center w-7 h-7 rounded-full glass text-white/90 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Sincronizar Ilio"
+                title={
+                  (mensajeIlio ? `${mensajeIlio} — ` : "") +
+                  "Sincronizar Ilio: trae las ventas más recientes del portal Ilio y las carga a la base de datos (tarda ~1-2 min)." +
+                  (data?.actualizado_en ? ` Última actualización: ${fmtActualizado(data.actualizado_en)}.` : "")
+                }
+              >
+                <span className={`text-sm ${actualizandoIlio ? "animate-spin" : ""}`} aria-hidden="true">⟳</span>
+              </button>
+            )}
             {data?.puede_ver_equipo && (
               <div className="glass rounded-full p-0.5 flex gap-0.5">
                 <button
@@ -297,20 +290,17 @@ export default function App() {
                 </button>
               </div>
             )}
+            <button
+              type="button"
+              onClick={alternarTema}
+              className="flex-none glass rounded-full w-7 h-7 text-sm text-white/90 hover:text-white transition-colors"
+              aria-label={tema === "claro" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}
+              title={tema === "claro" ? "Tema oscuro" : "Tema claro"}
+            >
+              {tema === "claro" ? "☾" : "☀"}
+            </button>
           </div>
         </div>
-
-        {/* Fila 3: pestañas de la vista equipo (Resumen, Vanti, Como vamos por
-            asesor...) + su barra de acciones (avisos, insights, descargar
-            imagen, WhatsApp) -- las pinta Tabs.jsx vía portal en este slot,
-            para que queden siempre visibles sin scrollear con el contenido.
-            La descarga de imagen sigue sin tocar este slot: captura solo el
-            contenido de la pestaña activa (ver BarraExportar). */}
-        {data?.vista === "equipo" && (
-          <div className="border-t border-white/10 pt-1.5">
-            <div id="tabs-nav-equipo" />
-          </div>
-        )}
       </header>
 
       <main className="px-4 md:px-6 py-4 max-w-[1900px] mx-auto">
