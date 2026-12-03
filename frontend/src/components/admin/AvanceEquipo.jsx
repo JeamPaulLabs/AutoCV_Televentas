@@ -2,18 +2,20 @@ import StatTile from "../StatTile";
 import { fmtMoney, fmtNumero, fmtPct } from "../../utils/formato";
 import { SEMAFORO, nivelSemaforo } from "../../utils/semaforo";
 
-/** Etiqueta pequeña para agrupar una fila de StatTile bajo un mismo tema
- * (igual que las secciones de ReporteResumen, pero sin el subrayado verde
- * de SeccionTitulo: aquí son solo subgrupos dentro de la misma tarjeta). */
+/** Etiqueta pequeña para agrupar un puñado de StatTile bajo un mismo tema.
+ * Va en línea (etiqueta + tarjetas lado a lado) en vez de en su propia fila,
+ * para que los tres grupos quepan juntos sin estirar la tarjeta hacia abajo. */
 function Grupo({ titulo, titulo2, children }) {
   return (
-    <div className="mt-2.5">
-      <div className="text-[10px] uppercase tracking-wide text-white/50 mb-1" title={titulo2}>
-        {titulo}
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">{children}</div>
+    <div className="flex items-center gap-2 flex-wrap" title={titulo2}>
+      <span className="text-[9px] uppercase tracking-wide text-white/40 whitespace-nowrap">{titulo}</span>
+      <div className="flex gap-1.5 flex-wrap">{children}</div>
     </div>
   );
+}
+
+function Separador() {
+  return <div className="hidden sm:block w-px self-stretch bg-white/10" />;
 }
 
 /** % ideal del equipo = promedio de los % ideal de cada asesor ponderado por su meta. */
@@ -64,26 +66,24 @@ export default function AvanceEquipo({ data }) {
   const desglose = otrosi?.desglose;
 
   return (
-    <div className="glass rounded-2xl px-5 py-3 mb-3">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <div className="text-[11px] uppercase tracking-wide text-white/70">
+    <div className="glass rounded-2xl px-5 py-2.5 mb-3">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-baseline gap-3">
+          <div className="text-[11px] uppercase tracking-wide text-white/70 whitespace-nowrap">
             Avance del equipo{condEquipo ? " · altas positivas (otrosí)" : ""} · corte al {data.fecha_corte}
           </div>
-          <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-extrabold text-white tabular-nums">{fmtNumero(acumulado)}</span>
-            <span className="text-base text-white/70 tabular-nums">/ {fmtNumero(meta)}</span>
-          </div>
+          <span className="text-2xl font-extrabold text-white tabular-nums">{fmtNumero(acumulado)}</span>
+          <span className="text-sm text-white/70 tabular-nums">/ {fmtNumero(meta)}</span>
         </div>
-        <div className="text-right" title={nivel.texto}>
-          <div className="text-2xl font-extrabold tabular-nums" style={{ color: nivel.colorTexto }}>
+        <div className="flex items-center gap-2" title={nivel.texto}>
+          <span className="text-[10px] text-white/70">Ideal: {fmtPct(ideal)}</span>
+          <div className="text-xl font-extrabold tabular-nums" style={{ color: nivel.colorTexto }}>
             <span aria-hidden="true">{nivel.icono}</span> {fmtPct(pct)}
           </div>
-          <div className="text-[10px] text-white/70">Ideal a la fecha: {fmtPct(ideal)}</div>
         </div>
       </div>
 
-      <div className="relative mt-2 h-2 bg-white/10 rounded-full" role="img" aria-label={`Cumplimiento ${fmtPct(pct)}, ideal ${fmtPct(ideal)}`}>
+      <div className="relative mt-1.5 h-1.5 bg-white/10 rounded-full" role="img" aria-label={`Cumplimiento ${fmtPct(pct)}, ideal ${fmtPct(ideal)}`}>
         <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(pct * 100, 100)}%`, background: nivel.color }} />
         <div
           className="absolute -top-1 -bottom-1 w-0.5 bg-white"
@@ -93,7 +93,7 @@ export default function AvanceEquipo({ data }) {
       </div>
 
       {otrosi && (
-        <p className="mt-1.5 text-[11px] text-white/80">
+        <p className="mt-1 text-[11px] text-white/80">
           {!condEquipo
             ? `Otrosí vigente: la comisión se habilita desde el ${fmtPct(otrosi.pct_minimo_comision)} de la meta individual, sin exigir una meta general del equipo.`
             : otrosi.condicion_equipo_cumplida
@@ -103,48 +103,57 @@ export default function AvanceEquipo({ data }) {
         </p>
       )}
 
-      {/* Cada número vive en su propia tarjeta (antes todo esto era chips
-          apretados en una sola tira). Dos grupos separados porque son dos
-          familias de números distintas -- ambos hablan de "equipo" pero no
-          es la misma meta: la suma de metas individuales (referencia de
-          comisión por asesor) vs. el desglose de las 1.600 altas del otrosí
-          (que siempre se miden sobre el total de las 4 líneas de producto,
-          nunca por separado -- ver src/comisiones.py). */}
-      {otrosi && (
-        <Grupo titulo="Metas individuales (referencia aparte del otrosí)">
-          <StatTile label="Suma de metas" value={fmtNumero(meta_total)} sub="100% · todos los asesores" />
+      {/* Los tres grupos van en una sola fila (con separador vertical), no cada
+          uno en su propia fila, para que la tarjeta no crezca hacia abajo y
+          empuje el resto del tablero fuera de la primera pantalla. Siguen
+          siendo grupos aparte porque son familias de números distintas: la
+          suma de metas individuales (referencia de comisión por asesor) vs.
+          el desglose de las 1.600 altas del otrosí (que siempre se miden
+          sobre el total de las 4 líneas de producto, nunca por separado --
+          ver src/comisiones.py) vs. el cierre proyectado. */}
+      <div className="mt-2 flex items-stretch gap-3 flex-wrap">
+        {otrosi && (
+          <Grupo titulo="Metas individuales">
+            <StatTile compact label="Suma de metas" value={fmtNumero(meta_total)} sub="100% · todos" />
+            <StatTile
+              compact
+              label={`Meta ajustada (${fmtPct(otrosi.pct_minimo_comision)})`}
+              value={fmtNumero(metaAjustada)}
+              sub={
+                (!condEquipo || otrosi.condicion_equipo_cumplida ? "✓ vigente · " : "") +
+                `llevamos ${fmtPct(pctSobreAjustada)}`
+              }
+            />
+          </Grupo>
+        )}
+
+        {desglose && (
+          <>
+            <Separador />
+            <Grupo
+              titulo="Otrosí 1.600, por producto"
+              titulo2="Las 1.600 se miden sobre el total de estas 3 líneas juntas, no cada una por separado"
+            >
+              <StatTile compact label="CP + Combo Vida" value={fmtNumero(desglose.cp_pcv)} sub="sin meta propia" />
+              <StatTile compact label="Billetera" value={fmtNumero(desglose.billetera)} sub="ref: 150" />
+              <StatTile compact label="Rueda Seguro" value={fmtNumero(desglose.rueda_seguro)} sub="ref: 150" />
+            </Grupo>
+          </>
+        )}
+
+        <Separador />
+        <Grupo titulo="Cierre proyectado">
           <StatTile
-            label={`Meta ajustada (${fmtPct(otrosi.pct_minimo_comision)})`}
-            value={fmtNumero(metaAjustada)}
-            sub={
-              (!condEquipo || otrosi.condicion_equipo_cumplida ? "✓ vigente · " : "") +
-              `llevamos ${fmtPct(pctSobreAjustada)}`
-            }
+            compact
+            label={condEquipo ? "Al ritmo actual cerramos en" : "Forecast de cierre"}
+            value={fmtNumero(proyeccion)}
+            sub={`${fmtPct(pctProyeccion)} de la meta`}
           />
+          <StatTile compact label="Facturación SERVI" value={fmtMoney(data.kpis.total_facturacion)} />
+          <StatTile compact label="Ventas totales" value={fmtNumero(data.kpis.total_ventas)} sub={condEquipo ? "todos los estados" : undefined} />
+          <StatTile compact label="Días laborados" value={`${cal.dias_laborados} / ${cal.dias_colectivo}`} sub={`${cal.dias_por_laborar} por laborar`} />
         </Grupo>
-      )}
-
-      {desglose && (
-        <Grupo
-          titulo="Otrosí 1.600, por producto"
-          titulo2="Las 1.600 se miden sobre el total de estas 3 líneas juntas, no cada una por separado"
-        >
-          <StatTile label="CP + Combo Vida" value={fmtNumero(desglose.cp_pcv)} sub="sin meta propia" />
-          <StatTile label="Billetera" value={fmtNumero(desglose.billetera)} sub="referencia: 150" />
-          <StatTile label="Rueda Seguro" value={fmtNumero(desglose.rueda_seguro)} sub="referencia: 150" />
-        </Grupo>
-      )}
-
-      <Grupo titulo="Cierre proyectado">
-        <StatTile
-          label={condEquipo ? "Al ritmo actual cerramos en" : "Forecast de cierre"}
-          value={fmtNumero(proyeccion)}
-          sub={`${fmtPct(pctProyeccion)} de la meta`}
-        />
-        <StatTile label="Facturación SERVI" value={fmtMoney(data.kpis.total_facturacion)} />
-        <StatTile label="Ventas totales" value={fmtNumero(data.kpis.total_ventas)} sub={condEquipo ? "todos los estados" : undefined} />
-        <StatTile label="Días laborados" value={`${cal.dias_laborados} / ${cal.dias_colectivo}`} sub={`${cal.dias_por_laborar} por laborar`} />
-      </Grupo>
+      </div>
     </div>
   );
 }
