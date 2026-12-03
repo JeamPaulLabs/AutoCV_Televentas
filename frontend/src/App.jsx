@@ -12,6 +12,7 @@ import Esqueleto, { guardarPista } from "./components/Esqueleto";
 import MiResumenAsesor from "./components/MiResumenAsesor";
 import MiAnalisisAuditoria from "./components/MiAnalisisAuditoria";
 import OtrosiAyuda from "./components/OtrosiAyuda";
+import SelectorPeriodo from "./components/SelectorPeriodo";
 import VistaEquipo from "./components/admin/VistaEquipo";
 
 const PERIODO_STORAGE_KEY = "como-vamos-televentas:periodo";
@@ -65,12 +66,6 @@ function fmtActualizado(iso) {
   return `${fecha}, ${hora}`;
 }
 
-const MESES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
-
-function mesCorto(periodoIso) {
-  const [anio, mes] = periodoIso.split("-");
-  return `${MESES_CORTO[Number(mes) - 1]} ${anio.slice(2)}`;
-}
 
 export default function App() {
   const [periodo, setPeriodo] = useState(periodoInicial());
@@ -230,24 +225,12 @@ export default function App() {
           </button>
         </div>
 
-        {/* Fila 2: navegación (mes, mi vista, equipo) -- compacta, sin repetir el año en cada pestaña. */}
+        {/* Fila 2: navegación (periodo, mi vista, equipo) -- compacta. El mes vive
+            en un desplegable (antes era una pastilla por mes: mucho más ancho
+            para el mismo dato) con el periodo bien visible para poder revisarlo
+            de un vistazo. */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="glass rounded-full p-0.5 flex gap-0.5">
-            {PERIODOS.map((p) => (
-              <button
-                key={p}
-                onClick={() => cambiarPeriodo(p)}
-                title={mesNombre(p)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors duration-200 ${
-                  periodo === p
-                    ? "bg-xuma-green-dark text-xuma-bg-dark"
-                    : "text-white/60 hover:text-white/90"
-                }`}
-              >
-                {mesCorto(p)}
-              </button>
-            ))}
-          </div>
+          <SelectorPeriodo periodos={PERIODOS} periodo={periodo} etiqueta={mesNombre} onCambiar={cambiarPeriodo} />
 
           <div className="flex items-center gap-2 flex-wrap">
             {vistaActual === "personal" && analisisAud?.vista === "personal" && (
@@ -316,6 +299,18 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {/* Fila 3: pestañas de la vista equipo (Resumen, Vanti, Como vamos por
+            asesor...) + su barra de acciones (avisos, insights, descargar
+            imagen, WhatsApp) -- las pinta Tabs.jsx vía portal en este slot,
+            para que queden siempre visibles sin scrollear con el contenido.
+            La descarga de imagen sigue sin tocar este slot: captura solo el
+            contenido de la pestaña activa (ver BarraExportar). */}
+        {data?.vista === "equipo" && (
+          <div className="border-t border-white/10 pt-1.5">
+            <div id="tabs-nav-equipo" />
+          </div>
+        )}
       </header>
 
       <main className="px-4 md:px-6 py-4 max-w-[1900px] mx-auto">

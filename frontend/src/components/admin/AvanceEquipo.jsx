@@ -116,41 +116,52 @@ export default function AvanceEquipo({ data }) {
         </p>
       )}
 
+      {/* Dos familias de números distintas -- antes se veían en una sola fila
+          y se confundían entre sí (ambas hablan de "equipo" pero no son la
+          misma meta): la suma de metas individuales (referencia de comisión
+          por asesor) vs. el desglose de las 1.600 altas del otrosí (que
+          siempre se miden sobre el total de las 4 líneas de producto, nunca
+          por separado -- ver src/comisiones.py). Separadas en dos filas con
+          su propia etiqueta para que no se lean como lo mismo. */}
       {otrosi && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] uppercase tracking-wide text-white/50">Metas individuales:</span>
           <Chip
-            etiqueta="Meta equipo (100%)"
+            etiqueta="Suma de metas"
             valor={fmtNumero(meta_total)}
-            titulo="Suma de las metas individuales"
+            titulo="Suma de las metas individuales de todos los asesores (100%, referencia aparte de las 1.600 del otrosí)"
           />
           <Chip
             etiqueta={`Meta ajustada (${fmtPct(otrosi.pct_minimo_comision)})`}
             valor={fmtNumero(metaAjustada)}
-            titulo={`Llevamos ${fmtPct(pctSobreAjustada)} sobre la meta ajustada (${fmtNumero(acumulado_total)} de ${fmtNumero(metaAjustada)}, todos los estados)`}
+            titulo={`Umbral individual para habilitar comisión si el equipo cumple las 1.600. Llevamos ${fmtPct(pctSobreAjustada)} sobre esa meta ajustada (${fmtNumero(acumulado_total)} de ${fmtNumero(metaAjustada)}, todos los estados)`}
             cumplida={!condEquipo || otrosi.condicion_equipo_cumplida}
           />
-          {desglose && (
-            <>
-              <span className="text-[10px] text-white/40 px-1" aria-hidden="true">·</span>
-              <Chip
-                etiqueta="CP + Combo Vida"
-                valor={fmtNumero(desglose.cp_pcv)}
-                titulo="Altas positivas de Cuota Protegida y Plan Combo Vida en el periodo (suman a las 1.600 del equipo, junto con Billetera y Rueda Seguro)"
-              />
-              <Chip
-                etiqueta="Billetera"
-                valor={fmtNumero(desglose.billetera)}
-                referencia="150"
-                titulo="Altas positivas de Billetera Protegida. Referencia informativa de 150; también suman a las 1.600 del equipo"
-              />
-              <Chip
-                etiqueta="Rueda Seguro"
-                valor={fmtNumero(desglose.rueda_seguro)}
-                referencia="150"
-                titulo="Altas positivas de Rueda Seguro. Referencia informativa de 150; también suman a las 1.600 del equipo"
-              />
-            </>
-          )}
+        </div>
+      )}
+
+      {desglose && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] uppercase tracking-wide text-white/50" title="Las 1.600 se miden sobre el total de estas 3 líneas juntas, no cada una por separado">
+            Otrosí 1.600, por producto:
+          </span>
+          <Chip
+            etiqueta="CP + Combo Vida"
+            valor={fmtNumero(desglose.cp_pcv)}
+            titulo="Altas positivas de Cuota Protegida y Plan Combo Vida en el periodo. Suma junto con Billetera y Rueda Seguro a las 1.600 del equipo (no tiene meta propia)"
+          />
+          <Chip
+            etiqueta="Billetera"
+            valor={fmtNumero(desglose.billetera)}
+            referencia="150"
+            titulo="Altas positivas de Billetera Protegida. 150 es una referencia informativa, no una meta aparte: también suma a las 1.600 del equipo"
+          />
+          <Chip
+            etiqueta="Rueda Seguro"
+            valor={fmtNumero(desglose.rueda_seguro)}
+            referencia="150"
+            titulo="Altas positivas de Rueda Seguro. 150 es una referencia informativa, no una meta aparte: también suma a las 1.600 del equipo"
+          />
         </div>
       )}
 

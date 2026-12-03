@@ -73,7 +73,10 @@ export default function OtrosiAyuda({ otrosi, miResumen }) {
   const miMeta = miResumen && miResumen.categoria !== "SIN META" && miResumen.meta_mes > 0 ? miResumen : null;
 
   return (
-    <div className="fixed bottom-4 right-24 z-40 flex flex-col items-end gap-2">
+    // Apilado arriba del botón flotante de CRM del portal (esquina inferior
+    // derecha, fuera de este repo) en vez de al lado: a cualquier ancho que
+    // tenga ese botón, nunca se superponen.
+    <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
       {abierto && (
         <div
           id="otrosi-panel"
