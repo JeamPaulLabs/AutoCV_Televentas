@@ -1,31 +1,18 @@
+import StatTile from "../StatTile";
 import { fmtMoney, fmtNumero, fmtPct } from "../../utils/formato";
 import { SEMAFORO, nivelSemaforo } from "../../utils/semaforo";
 
-function Dato({ label, value, sub }) {
+/** Etiqueta pequeña para agrupar una fila de StatTile bajo un mismo tema
+ * (igual que las secciones de ReporteResumen, pero sin el subrayado verde
+ * de SeccionTitulo: aquí son solo subgrupos dentro de la misma tarjeta). */
+function Grupo({ titulo, titulo2, children }) {
   return (
-    <div>
-      <div className="text-[10px] uppercase tracking-wide text-white/70">{label}</div>
-      <div className="text-lg font-bold text-white tabular-nums leading-tight">{value}</div>
-      {sub && <div className="text-[10px] text-white/65">{sub}</div>}
+    <div className="mt-2.5">
+      <div className="text-[10px] uppercase tracking-wide text-white/50 mb-1" title={titulo2}>
+        {titulo}
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">{children}</div>
     </div>
-  );
-}
-
-/** Chip compacto "etiqueta: valor" (con referencia opcional "/ meta"). Usado
- * para el resumen del otrosí sin ocupar una fila completa por dato. */
-function Chip({ etiqueta, valor, referencia, titulo, cumplida }) {
-  return (
-    <span
-      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[11px] text-white/85 whitespace-nowrap"
-      title={titulo}
-    >
-      <span className="text-white/60">{etiqueta}</span>
-      <span className="font-semibold tabular-nums text-white">
-        {valor}
-        {referencia ? ` / ${referencia}` : ""}
-      </span>
-      {cumplida && <span className="text-xuma-green-dark" aria-hidden="true">✓</span>}
-    </span>
   );
 }
 
@@ -116,65 +103,48 @@ export default function AvanceEquipo({ data }) {
         </p>
       )}
 
-      {/* Dos familias de números distintas -- antes se veían en una sola fila
-          y se confundían entre sí (ambas hablan de "equipo" pero no son la
-          misma meta): la suma de metas individuales (referencia de comisión
-          por asesor) vs. el desglose de las 1.600 altas del otrosí (que
-          siempre se miden sobre el total de las 4 líneas de producto, nunca
-          por separado -- ver src/comisiones.py). Separadas en dos filas con
-          su propia etiqueta para que no se lean como lo mismo. */}
+      {/* Cada número vive en su propia tarjeta (antes todo esto era chips
+          apretados en una sola tira). Dos grupos separados porque son dos
+          familias de números distintas -- ambos hablan de "equipo" pero no
+          es la misma meta: la suma de metas individuales (referencia de
+          comisión por asesor) vs. el desglose de las 1.600 altas del otrosí
+          (que siempre se miden sobre el total de las 4 líneas de producto,
+          nunca por separado -- ver src/comisiones.py). */}
       {otrosi && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-white/50">Metas individuales:</span>
-          <Chip
-            etiqueta="Suma de metas"
-            valor={fmtNumero(meta_total)}
-            titulo="Suma de las metas individuales de todos los asesores (100%, referencia aparte de las 1.600 del otrosí)"
+        <Grupo titulo="Metas individuales (referencia aparte del otrosí)">
+          <StatTile label="Suma de metas" value={fmtNumero(meta_total)} sub="100% · todos los asesores" />
+          <StatTile
+            label={`Meta ajustada (${fmtPct(otrosi.pct_minimo_comision)})`}
+            value={fmtNumero(metaAjustada)}
+            sub={
+              (!condEquipo || otrosi.condicion_equipo_cumplida ? "✓ vigente · " : "") +
+              `llevamos ${fmtPct(pctSobreAjustada)}`
+            }
           />
-          <Chip
-            etiqueta={`Meta ajustada (${fmtPct(otrosi.pct_minimo_comision)})`}
-            valor={fmtNumero(metaAjustada)}
-            titulo={`Umbral individual para habilitar comisión si el equipo cumple las 1.600. Llevamos ${fmtPct(pctSobreAjustada)} sobre esa meta ajustada (${fmtNumero(acumulado_total)} de ${fmtNumero(metaAjustada)}, todos los estados)`}
-            cumplida={!condEquipo || otrosi.condicion_equipo_cumplida}
-          />
-        </div>
+        </Grupo>
       )}
 
       {desglose && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-white/50" title="Las 1.600 se miden sobre el total de estas 3 líneas juntas, no cada una por separado">
-            Otrosí 1.600, por producto:
-          </span>
-          <Chip
-            etiqueta="CP + Combo Vida"
-            valor={fmtNumero(desglose.cp_pcv)}
-            titulo="Altas positivas de Cuota Protegida y Plan Combo Vida en el periodo. Suma junto con Billetera y Rueda Seguro a las 1.600 del equipo (no tiene meta propia)"
-          />
-          <Chip
-            etiqueta="Billetera"
-            valor={fmtNumero(desglose.billetera)}
-            referencia="150"
-            titulo="Altas positivas de Billetera Protegida. 150 es una referencia informativa, no una meta aparte: también suma a las 1.600 del equipo"
-          />
-          <Chip
-            etiqueta="Rueda Seguro"
-            valor={fmtNumero(desglose.rueda_seguro)}
-            referencia="150"
-            titulo="Altas positivas de Rueda Seguro. 150 es una referencia informativa, no una meta aparte: también suma a las 1.600 del equipo"
-          />
-        </div>
+        <Grupo
+          titulo="Otrosí 1.600, por producto"
+          titulo2="Las 1.600 se miden sobre el total de estas 3 líneas juntas, no cada una por separado"
+        >
+          <StatTile label="CP + Combo Vida" value={fmtNumero(desglose.cp_pcv)} sub="sin meta propia" />
+          <StatTile label="Billetera" value={fmtNumero(desglose.billetera)} sub="referencia: 150" />
+          <StatTile label="Rueda Seguro" value={fmtNumero(desglose.rueda_seguro)} sub="referencia: 150" />
+        </Grupo>
       )}
 
-      <div className="mt-2.5 grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Dato
+      <Grupo titulo="Cierre proyectado">
+        <StatTile
           label={condEquipo ? "Al ritmo actual cerramos en" : "Forecast de cierre"}
           value={fmtNumero(proyeccion)}
           sub={`${fmtPct(pctProyeccion)} de la meta`}
         />
-        <Dato label="Facturación SERVI" value={fmtMoney(data.kpis.total_facturacion)} />
-        <Dato label="Ventas totales" value={fmtNumero(data.kpis.total_ventas)} sub={condEquipo ? "todos los estados" : undefined} />
-        <Dato label="Días laborados" value={`${cal.dias_laborados} / ${cal.dias_colectivo}`} sub={`${cal.dias_por_laborar} por laborar`} />
-      </div>
+        <StatTile label="Facturación SERVI" value={fmtMoney(data.kpis.total_facturacion)} />
+        <StatTile label="Ventas totales" value={fmtNumero(data.kpis.total_ventas)} sub={condEquipo ? "todos los estados" : undefined} />
+        <StatTile label="Días laborados" value={`${cal.dias_laborados} / ${cal.dias_colectivo}`} sub={`${cal.dias_por_laborar} por laborar`} />
+      </Grupo>
     </div>
   );
 }

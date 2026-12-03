@@ -349,11 +349,13 @@ export default function ReporteResumen({ data, tema, conFacturacion = true }) {
               </Panel>
             )}
             <div className="grid sm:grid-cols-2 gap-3 items-start">
-              <div>
-                <SeccionTitulo>{conFacturacion ? "Facturación por gasera · CP y PCV" : "Ventas por gasera · CP y PCV"}</SeccionTitulo>
-                {tabla(data.tabla_gasera_cp_pcv ?? data.tabla_gasera, "entidad_facturacion", "Gasera")}
-                <SeccionTitulo className="mt-3">{conFacturacion ? "Facturación por producto" : "Ventas por producto"}</SeccionTitulo>
-                {tabla(data.tabla_producto, "producto", "Producto")}
+              <div className="space-y-3">
+                <Panel titulo={conFacturacion ? "Facturación por gasera · CP y PCV" : "Ventas por gasera · CP y PCV"}>
+                  {tabla(data.tabla_gasera_cp_pcv ?? data.tabla_gasera, "entidad_facturacion", "Gasera")}
+                </Panel>
+                <Panel titulo={conFacturacion ? "Facturación por producto" : "Ventas por producto"}>
+                  {tabla(data.tabla_producto, "producto", "Producto")}
+                </Panel>
               </div>
               {a.total > 0 && (
                 <div className="space-y-3">

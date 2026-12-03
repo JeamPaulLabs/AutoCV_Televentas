@@ -172,7 +172,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="header-sticky sticky top-0 z-20 px-4 md:px-6 py-2 max-w-[1900px] mx-auto">
+      {/* pr-[var(--gutter-portal-der)]: el panel propio del portal (atrás, campana,
+          colapsar) queda flotando encima en la esquina superior derecha, fuera
+          de este repo -- se le reserva espacio para que nuestro contenido (ya
+          en una sola línea) nunca quede tapado debajo. Ajustable en index.css
+          si el ancho real de ese panel cambia. */}
+      <header className="header-sticky sticky top-0 z-20 px-4 md:px-6 py-2 max-w-[1900px] mx-auto pr-[var(--gutter-portal-der,0px)]">
         {/* Todo en una sola línea: marca + periodo, pestañas al centro,
             estado/vista/tema a la derecha (mismo patrón que la barra de
             "Gestión de Siniestros" de Promigas: título | subtítulo, pestañas

@@ -17,6 +17,15 @@
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+/* Espacio reservado a la derecha del header para el panel propio del portal
+   (flecha atrás, campana, colapsar) que flota encima en esa esquina -- fuera
+   de este repo, así que no podemos medirlo en código. Si "Vista equipo" o el
+   tema quedan tapados debajo de ese panel, subir este valor; si sobra mucho
+   espacio vacío a la derecha, bajarlo. */
+:root {
+  --gutter-portal-der: 190px;
+}
+
 body {
   background:
     radial-gradient(ellipse 1200px 700px at 15% -10%, rgb(18 1 128 / 0.35), transparent 60%),
