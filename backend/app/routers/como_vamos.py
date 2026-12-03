@@ -139,11 +139,16 @@ def dashboard(
     faltantes = asesores_sin_meta(df_ventas, df_metas, excluidos)
     sin_tarifa = planes_sin_tarifa(df_ventas)
 
-    # df_ventas ya trae Rueda Seguro (cuenta en el acumulado), así que se le
-    # quitan esas filas para no contarlas dos veces: el otrosí las recibe
-    # aparte, como siempre (ver comisiones.estado_otrosi).
+    # df_ventas trae Cuota Protegida + Plan Combo Vida + Billetera Protegida +
+    # Rueda Seguro juntos (cuentan en el acumulado). Para el otrosí se separan
+    # en tres grupos -- la condición de 1.600 se mide sobre el total de los
+    # tres (ver comisiones.estado_otrosi), pero el desglose por grupo alimenta
+    # el panel informativo del tablero.
     df_rs_ilio = leer_rueda_segura(periodo_d, fecha_corte_d)
-    otrosi = estado_otrosi(periodo_d, df_ventas[~es_rueda_seguro(df_ventas)], df_rs_ilio)
+    df_sin_rueda = df_ventas[~es_rueda_seguro(df_ventas)]
+    df_billetera_otrosi = df_sin_rueda[es_billetera(df_sin_rueda)]
+    df_cp_pcv_otrosi = df_sin_rueda[~es_billetera(df_sin_rueda)]
+    otrosi = estado_otrosi(periodo_d, df_cp_pcv_otrosi, df_billetera_otrosi, df_rs_ilio)
 
     cal = Calendario(periodo_d, fecha_corte_d)
     # Con otrosí vigente el cumplimiento se mide contra la meta ajustada.

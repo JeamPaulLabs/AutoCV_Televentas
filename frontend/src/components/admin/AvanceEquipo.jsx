@@ -4,10 +4,28 @@ import { SEMAFORO, nivelSemaforo } from "../../utils/semaforo";
 function Dato({ label, value, sub }) {
   return (
     <div>
-      <div className="text-[11px] uppercase tracking-wide text-white/70">{label}</div>
-      <div className="text-xl font-bold text-white tabular-nums leading-tight">{value}</div>
-      {sub && <div className="text-[11px] text-white/65">{sub}</div>}
+      <div className="text-[10px] uppercase tracking-wide text-white/70">{label}</div>
+      <div className="text-lg font-bold text-white tabular-nums leading-tight">{value}</div>
+      {sub && <div className="text-[10px] text-white/65">{sub}</div>}
     </div>
+  );
+}
+
+/** Chip compacto "etiqueta: valor" (con referencia opcional "/ meta"). Usado
+ * para el resumen del otrosí sin ocupar una fila completa por dato. */
+function Chip({ etiqueta, valor, referencia, titulo, cumplida }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[11px] text-white/85 whitespace-nowrap"
+      title={titulo}
+    >
+      <span className="text-white/60">{etiqueta}</span>
+      <span className="font-semibold tabular-nums text-white">
+        {valor}
+        {referencia ? ` / ${referencia}` : ""}
+      </span>
+      {cumplida && <span className="text-xuma-green-dark" aria-hidden="true">✓</span>}
+    </span>
   );
 }
 
@@ -56,27 +74,29 @@ export default function AvanceEquipo({ data }) {
   const faltan = condEquipo ? Math.max(otrosi.meta_equipo_altas_positivas - otrosi.altas_positivas, 0) : 0;
   const porDia = cal.dias_por_laborar > 0 ? Math.ceil(faltan / cal.dias_por_laborar) : faltan;
 
+  const desglose = otrosi?.desglose;
+
   return (
-    <div className="glass rounded-2xl px-5 py-4 mb-4">
+    <div className="glass rounded-2xl px-5 py-3 mb-3">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <div className="text-[11px] uppercase tracking-wide text-white/70">
             Avance del equipo{condEquipo ? " · altas positivas (otrosí)" : ""} · corte al {data.fecha_corte}
           </div>
           <div className="flex items-baseline gap-3">
-            <span className="text-4xl font-extrabold text-white tabular-nums">{fmtNumero(acumulado)}</span>
-            <span className="text-lg text-white/70 tabular-nums">/ {fmtNumero(meta)}</span>
+            <span className="text-3xl font-extrabold text-white tabular-nums">{fmtNumero(acumulado)}</span>
+            <span className="text-base text-white/70 tabular-nums">/ {fmtNumero(meta)}</span>
           </div>
         </div>
         <div className="text-right" title={nivel.texto}>
-          <div className="text-3xl font-extrabold tabular-nums" style={{ color: nivel.colorTexto }}>
+          <div className="text-2xl font-extrabold tabular-nums" style={{ color: nivel.colorTexto }}>
             <span aria-hidden="true">{nivel.icono}</span> {fmtPct(pct)}
           </div>
-          <div className="text-[11px] text-white/70">Ideal a la fecha: {fmtPct(ideal)}</div>
+          <div className="text-[10px] text-white/70">Ideal a la fecha: {fmtPct(ideal)}</div>
         </div>
       </div>
 
-      <div className="relative mt-3 h-3 bg-white/10 rounded-full" role="img" aria-label={`Cumplimiento ${fmtPct(pct)}, ideal ${fmtPct(ideal)}`}>
+      <div className="relative mt-2 h-2 bg-white/10 rounded-full" role="img" aria-label={`Cumplimiento ${fmtPct(pct)}, ideal ${fmtPct(ideal)}`}>
         <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(pct * 100, 100)}%`, background: nivel.color }} />
         <div
           className="absolute -top-1 -bottom-1 w-0.5 bg-white"
@@ -86,7 +106,7 @@ export default function AvanceEquipo({ data }) {
       </div>
 
       {otrosi && (
-        <p className="mt-2 text-xs text-white/80">
+        <p className="mt-1.5 text-[11px] text-white/80">
           {!condEquipo
             ? `Otrosí vigente: la comisión se habilita desde el ${fmtPct(otrosi.pct_minimo_comision)} de la meta individual, sin exigir una meta general del equipo.`
             : otrosi.condicion_equipo_cumplida
@@ -97,22 +117,44 @@ export default function AvanceEquipo({ data }) {
       )}
 
       {otrosi && (
-        <div className="mt-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3 grid md:grid-cols-3 gap-4">
-          <Dato label="Meta del equipo (100%)" value={fmtNumero(meta_total)} sub="suma de metas individuales" />
-          <Dato
-            label={`Meta ajustada por otrosí (${fmtPct(otrosi.pct_minimo_comision)})`}
-            value={fmtNumero(metaAjustada)}
-            sub={!condEquipo || otrosi.condicion_equipo_cumplida ? "ajuste vigente" : `se habilita al llegar a ${fmtNumero(otrosi.meta_equipo_altas_positivas)} altas positivas`}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Chip
+            etiqueta="Meta equipo (100%)"
+            valor={fmtNumero(meta_total)}
+            titulo="Suma de las metas individuales"
           />
-          <Dato
-            label="Llevamos sobre la meta ajustada"
-            value={fmtPct(pctSobreAjustada)}
-            sub={`${fmtNumero(acumulado_total)} de ${fmtNumero(metaAjustada)} (todos los estados)`}
+          <Chip
+            etiqueta={`Meta ajustada (${fmtPct(otrosi.pct_minimo_comision)})`}
+            valor={fmtNumero(metaAjustada)}
+            titulo={`Llevamos ${fmtPct(pctSobreAjustada)} sobre la meta ajustada (${fmtNumero(acumulado_total)} de ${fmtNumero(metaAjustada)}, todos los estados)`}
+            cumplida={!condEquipo || otrosi.condicion_equipo_cumplida}
           />
+          {desglose && (
+            <>
+              <span className="text-[10px] text-white/40 px-1" aria-hidden="true">·</span>
+              <Chip
+                etiqueta="CP + Combo Vida"
+                valor={fmtNumero(desglose.cp_pcv)}
+                titulo="Altas positivas de Cuota Protegida y Plan Combo Vida en el periodo (suman a las 1.600 del equipo, junto con Billetera y Rueda Seguro)"
+              />
+              <Chip
+                etiqueta="Billetera"
+                valor={fmtNumero(desglose.billetera)}
+                referencia="150"
+                titulo="Altas positivas de Billetera Protegida. Referencia informativa de 150; también suman a las 1.600 del equipo"
+              />
+              <Chip
+                etiqueta="Rueda Seguro"
+                valor={fmtNumero(desglose.rueda_seguro)}
+                referencia="150"
+                titulo="Altas positivas de Rueda Seguro. Referencia informativa de 150; también suman a las 1.600 del equipo"
+              />
+            </>
+          )}
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="mt-2.5 grid grid-cols-2 md:grid-cols-4 gap-3">
         <Dato
           label={condEquipo ? "Al ritmo actual cerramos en" : "Forecast de cierre"}
           value={fmtNumero(proyeccion)}

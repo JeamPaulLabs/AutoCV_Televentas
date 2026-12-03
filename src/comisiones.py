@@ -59,23 +59,34 @@ def cargar_esquema(periodo: dt.date) -> dict | None:
     return esquema if esquema and esquema.get("otrosi_activo") else None
 
 
-def estado_otrosi(periodo: dt.date, *dfs_ventas: pd.DataFrame) -> dict | None:
-    """Reglas del otrosí y avance del equipo hacia la condición general:
-    altas positivas (Cuota Protegida + Billetera Protegida + Rueda Seguro)
-    contra la meta de equipo.
+def _contar_positivas(df: pd.DataFrame) -> int:
+    if df is None or df.empty or "nombre_estado" not in df.columns:
+        return 0
+    return int(df["nombre_estado"].isin(ESTADOS_POSITIVOS).sum())
 
-    Los tres productos viven dentro del df de ventas consolidado (ver
-    ilio_repo.leer_televentas), así que el llamado normal es
-    `estado_otrosi(periodo, df_ventas)` y el total sale de un solo df. Si se
-    pasa además un df con las pólizas RS (vista de auditoría), hay que quitar
-    esas filas del df consolidado para no contarlas dos veces."""
+
+def estado_otrosi(
+    periodo: dt.date,
+    df_cp_pcv: pd.DataFrame,
+    df_billetera: pd.DataFrame | None = None,
+    df_rueda: pd.DataFrame | None = None,
+) -> dict | None:
+    """Reglas del otrosí y avance del equipo hacia la condición general:
+    altas positivas (Cuota Protegida + Plan Combo Vida + Billetera Protegida +
+    Rueda Seguro) contra la meta de equipo. Así lo define el texto firmado del
+    otrosí ("...independientemente del producto..."): la condición de 1.600
+    NO se parte por producto, se mide sobre el total.
+
+    `df_cp_pcv`, `df_billetera` y `df_rueda` se reciben aparte solo para poder
+    mostrar un desglose informativo en el tablero (cuánto aporta cada línea de
+    producto) -- no cambian el total ni la condición de cumplimiento."""
     esquema = cargar_esquema(periodo)
     if esquema is None:
         return None
-    altas = sum(
-        int(df["nombre_estado"].isin(ESTADOS_POSITIVOS).sum())
-        for df in dfs_ventas if not df.empty and "nombre_estado" in df.columns
-    )
+    altas_cp_pcv = _contar_positivas(df_cp_pcv)
+    altas_billetera = _contar_positivas(df_billetera)
+    altas_rueda = _contar_positivas(df_rueda)
+    altas = altas_cp_pcv + altas_billetera + altas_rueda
     # meta de equipo vacia = el otrosi no exige condicion general (octubre 2026:
     # solo cuenta el % minimo individual).
     meta = esquema.get("meta_equipo_altas_positivas") or None
@@ -85,6 +96,13 @@ def estado_otrosi(periodo: dt.date, *dfs_ventas: pd.DataFrame) -> dict | None:
         "reglas": esquema.get("reglas", []),
         "meta_equipo_altas_positivas": meta,
         "altas_positivas": altas,
+        # Desglose informativo (no usado para el cálculo de la condición: el
+        # otrosí la mide sobre el total, sin distinguir producto).
+        "desglose": {
+            "cp_pcv": altas_cp_pcv,
+            "billetera": altas_billetera,
+            "rueda_seguro": altas_rueda,
+        },
         "pct_avance": altas / meta if meta else 0.0,
         "pct_minimo_comision": esquema["pct_minimo_comision"],
         "condicion_equipo": meta is not None,

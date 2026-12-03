@@ -65,6 +65,13 @@ function fmtActualizado(iso) {
   return `${fecha}, ${hora}`;
 }
 
+const MESES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+
+function mesCorto(periodoIso) {
+  const [anio, mes] = periodoIso.split("-");
+  return `${MESES_CORTO[Number(mes) - 1]} ${anio.slice(2)}`;
+}
+
 export default function App() {
   const [periodo, setPeriodo] = useState(periodoInicial());
   const [modo, setModo] = useState("personal");
@@ -170,134 +177,145 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="header-sticky sticky top-0 z-20 px-4 md:px-6 py-2.5 flex items-center justify-between gap-4 flex-wrap max-w-[1900px] mx-auto">
-        <div className="flex items-center gap-3 flex-wrap">
-          <img src={tema === "claro" ? logoClaro : logoOscuro} alt="Xuma" className="h-[45px] w-[150px] object-contain" />
-          <h1 className="text-lg font-extrabold tracking-wide text-white">COMO VAMOS · TELEVENTAS</h1>
-          <p className="text-xs text-white/60">
-            {mesNombre(periodo)} · Seguros Vanti — Zurich
-          </p>
-          {data && (
-            <span className="inline-block text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-md border border-white/30 text-white/80">
-              {data.cerrado
-                ? "CERRADO POR AUDITORÍA"
-                : data.vista === "personal"
-                ? "TU OPERACIÓN — en vivo"
-                : "EN CURSO — datos en vivo de Ilio"}
-            </span>
-          )}
-          {data?.actualizado_en && (
-            <span className="text-[10px] text-white/50">
-              Ilio actualizado: {fmtActualizado(data.actualizado_en)}
-            </span>
-          )}
-          {data?.puede_ver_equipo && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={activarActualizacionIlio}
-                disabled={actualizandoIlio}
-                className="px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 bg-xuma-green-dark text-xuma-bg-dark disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90"
-                title="Dispara la actualizacion de Ilio (descarga del portal y carga a BD)"
-              >
-                {actualizandoIlio ? "Actualizando..." : "Actualizar Ilio"}
-              </button>
-              {mensajeIlio && (
-                <span className="text-[10px] text-white/70 max-w-[220px] truncate" title={mensajeIlio}>
-                  {mensajeIlio}
-                </span>
-              )}
+      <header className="header-sticky sticky top-0 z-20 px-4 md:px-6 py-2 flex flex-col gap-1.5 max-w-[1900px] mx-auto">
+        {/* Fila 1: marca + estado del periodo (izquierda), tema (derecha). */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+            <img src={tema === "claro" ? logoClaro : logoOscuro} alt="Xuma" className="h-9 w-auto object-contain flex-none" />
+            <div className="min-w-0 leading-tight">
+              <h1 className="text-sm font-extrabold tracking-wide text-white truncate">COMO VAMOS · TELEVENTAS</h1>
+              <p className="text-[11px] text-white/55 truncate">{mesNombre(periodo)} · Seguros Vanti — Zurich</p>
             </div>
-          )}
-        </div>
-        <div className="glass rounded-full p-1 flex gap-1">
-          {PERIODOS.map((p) => (
-            <button
-              key={p}
-              onClick={() => cambiarPeriodo(p)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
-                periodo === p
-                  ? "bg-xuma-green-dark text-xuma-bg-dark"
-                  : "text-white/60 hover:text-white/90"
-              }`}
-            >
-              {mesNombre(p)}
-            </button>
-          ))}
-        </div>
-        {vistaActual === "personal" && analisisAud?.vista === "personal" && (
-          <div className="glass rounded-full p-1 flex gap-1" role="tablist" aria-label="Pestañas de mi vista">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={pestanaPersonal === "operacion"}
-              onClick={() => setPestanaPersonal("operacion")}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
-                pestanaPersonal === "operacion"
-                  ? "bg-xuma-green-dark text-xuma-bg-dark"
-                  : "text-white/60 hover:text-white/90"
-              }`}
-            >
-              Mi operación
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={pestanaPersonal === "auditoria"}
-              disabled={!auditoriaDisponible}
-              onClick={() => auditoriaDisponible && setPestanaPersonal("auditoria")}
-              title={
-                auditoriaDisponible
-                  ? "Análisis de tus audios auditados del mes"
-                  : "Se activa cuando auditoría interna carga la revisión del mes"
-              }
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
-                pestanaPersonal === "auditoria"
-                  ? "bg-xuma-green-dark text-xuma-bg-dark"
-                  : auditoriaDisponible
-                  ? "text-white/60 hover:text-white/90"
-                  : "text-white/30 cursor-not-allowed"
-              }`}
-            >
-              Mi auditoría
-            </button>
+            {data && (
+              <span
+                className="inline-block text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-md border border-white/30 text-white/80 whitespace-nowrap"
+                title={data.actualizado_en ? `Ilio actualizado: ${fmtActualizado(data.actualizado_en)}` : undefined}
+              >
+                {data.cerrado
+                  ? "CERRADO POR AUDITORÍA"
+                  : data.vista === "personal"
+                  ? "TU OPERACIÓN — en vivo"
+                  : "EN CURSO — en vivo"}
+              </span>
+            )}
+            {data?.puede_ver_equipo && (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={activarActualizacionIlio}
+                  disabled={actualizandoIlio}
+                  className="flex-none flex items-center justify-center w-7 h-7 rounded-full glass text-white/90 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label="Sincronizar Ilio"
+                  title="Sincronizar Ilio: trae las ventas más recientes del portal Ilio y las carga a la base de datos (tarda ~1-2 min)."
+                >
+                  <span className={`text-sm ${actualizandoIlio ? "animate-spin" : ""}`} aria-hidden="true">⟳</span>
+                </button>
+                <span
+                  className="text-[10px] text-white/50 max-w-[200px] truncate"
+                  title={mensajeIlio || (data?.actualizado_en ? `Ilio actualizado: ${fmtActualizado(data.actualizado_en)}` : undefined)}
+                >
+                  {mensajeIlio || (data?.actualizado_en ? `Ilio: ${fmtActualizado(data.actualizado_en)}` : null)}
+                </span>
+              </div>
+            )}
           </div>
-        )}
-        {data?.puede_ver_equipo && (
-          <div className="glass rounded-full p-1 flex gap-1">
-            <button
-              type="button"
-              onClick={() => setModo("personal")}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
-                vistaActual === "personal"
-                  ? "bg-xuma-green-dark text-xuma-bg-dark"
-                  : "text-white/60 hover:text-white/90"
-              }`}
-            >
-              Mi operación
-            </button>
-            <button
-              type="button"
-              onClick={() => setModo("equipo")}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
-                vistaActual === "equipo"
-                  ? "bg-xuma-green-dark text-xuma-bg-dark"
-                  : "text-white/60 hover:text-white/90"
-              }`}
-            >
-              Vista equipo
-            </button>
+          <button
+            type="button"
+            onClick={alternarTema}
+            className="flex-none glass rounded-full w-7 h-7 text-sm text-white/90 hover:text-white transition-colors"
+            aria-label={tema === "claro" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}
+            title={tema === "claro" ? "Tema oscuro" : "Tema claro"}
+          >
+            {tema === "claro" ? "☾" : "☀"}
+          </button>
+        </div>
+
+        {/* Fila 2: navegación (mes, mi vista, equipo) -- compacta, sin repetir el año en cada pestaña. */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="glass rounded-full p-0.5 flex gap-0.5">
+            {PERIODOS.map((p) => (
+              <button
+                key={p}
+                onClick={() => cambiarPeriodo(p)}
+                title={mesNombre(p)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors duration-200 ${
+                  periodo === p
+                    ? "bg-xuma-green-dark text-xuma-bg-dark"
+                    : "text-white/60 hover:text-white/90"
+                }`}
+              >
+                {mesCorto(p)}
+              </button>
+            ))}
           </div>
-        )}
-        <button
-          type="button"
-          onClick={alternarTema}
-          className="glass rounded-full w-8 h-8 text-sm text-white/90 hover:text-white transition-colors"
-          aria-label={tema === "claro" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}
-          title={tema === "claro" ? "Tema oscuro" : "Tema claro"}
-        >
-          {tema === "claro" ? "☾" : "☀"}
-        </button>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {vistaActual === "personal" && analisisAud?.vista === "personal" && (
+              <div className="glass rounded-full p-0.5 flex gap-0.5" role="tablist" aria-label="Pestañas de mi vista">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={pestanaPersonal === "operacion"}
+                  onClick={() => setPestanaPersonal("operacion")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors duration-200 ${
+                    pestanaPersonal === "operacion"
+                      ? "bg-xuma-green-dark text-xuma-bg-dark"
+                      : "text-white/60 hover:text-white/90"
+                  }`}
+                >
+                  Mi operación
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={pestanaPersonal === "auditoria"}
+                  disabled={!auditoriaDisponible}
+                  onClick={() => auditoriaDisponible && setPestanaPersonal("auditoria")}
+                  title={
+                    auditoriaDisponible
+                      ? "Análisis de tus audios auditados del mes"
+                      : "Se activa cuando auditoría interna carga la revisión del mes"
+                  }
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors duration-200 ${
+                    pestanaPersonal === "auditoria"
+                      ? "bg-xuma-green-dark text-xuma-bg-dark"
+                      : auditoriaDisponible
+                      ? "text-white/60 hover:text-white/90"
+                      : "text-white/30 cursor-not-allowed"
+                  }`}
+                >
+                  Mi auditoría
+                </button>
+              </div>
+            )}
+            {data?.puede_ver_equipo && (
+              <div className="glass rounded-full p-0.5 flex gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setModo("personal")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors duration-200 ${
+                    vistaActual === "personal"
+                      ? "bg-xuma-green-dark text-xuma-bg-dark"
+                      : "text-white/60 hover:text-white/90"
+                  }`}
+                >
+                  Mi operación
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModo("equipo")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors duration-200 ${
+                    vistaActual === "equipo"
+                      ? "bg-xuma-green-dark text-xuma-bg-dark"
+                      : "text-white/60 hover:text-white/90"
+                  }`}
+                >
+                  Vista equipo
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
       <main className="px-4 md:px-6 py-4 max-w-[1900px] mx-auto">

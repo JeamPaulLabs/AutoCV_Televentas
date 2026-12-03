@@ -8,7 +8,7 @@ export default function TablaAsesores({ filas, otrosi, detalle = [] }) {
   const ordenadas = [...filas].sort((a, b) => b.pct_cumpl_acumulado - a.pct_cumpl_acumulado);
 
   return (
-    <div className="glass rounded-xl overflow-auto text-xs max-h-[calc(100vh-300px)]">
+    <div className="glass rounded-xl overflow-auto text-xs max-h-[calc(100vh-230px)] min-h-[260px]">
       <table className="w-full border-collapse min-w-[980px]">
         <thead>
           <tr className="tabla-header text-white text-left sticky top-0 z-10">

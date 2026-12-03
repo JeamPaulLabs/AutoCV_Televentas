@@ -8,7 +8,7 @@ export default function TablaDetalleAsesor({ filas }) {
   const columnas = Object.keys(filas[0]).filter((c) => c !== "asesor");
 
   return (
-    <div className="glass rounded-xl overflow-auto text-xs max-h-[420px]">
+    <div className="glass rounded-xl overflow-auto text-xs max-h-[calc(100vh-230px)] min-h-[260px]">
       <table className="w-full border-collapse">
         <thead>
           <tr className="tabla-header text-white text-left sticky top-0 z-10">

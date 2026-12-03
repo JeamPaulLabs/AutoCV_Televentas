@@ -109,6 +109,12 @@ export default function OtrosiAyuda({ otrosi, miResumen }) {
                 ? "¡Meta de equipo cumplida! Ya se habilita el beneficio."
                 : `Faltan ${fmtNumero(faltan)} altas. Cuentan las ventas en estado Auditada Web y Alta Transaccional.`}
             </p>
+            {otrosi.desglose && (
+              <p className="mt-1.5 text-[11px] text-white/60">
+                Suman las 4 líneas de producto: Cuota Protegida + Combo Vida ({fmtNumero(otrosi.desglose.cp_pcv)}),
+                {" "}Billetera ({fmtNumero(otrosi.desglose.billetera)}) y Rueda Seguro ({fmtNumero(otrosi.desglose.rueda_seguro)}).
+              </p>
+            )}
           </Paso>
           )}
 
