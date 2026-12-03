@@ -55,12 +55,12 @@ function TablaGrupo({ titulo, filas, productos, conFacturacion }) {
   const total = useMemo(() => sumar(filas.filter((f) => productos.includes(f.producto))), [filas, productos]);
 
   return (
-    <div className="glass rounded-2xl px-4 py-3 flex flex-col min-w-0">
+    <div className="flex flex-col min-w-0">
       <SeccionTitulo>{titulo}</SeccionTitulo>
       {dias.length === 0 ? (
-        <div className="text-sm text-white/70 py-2">Sin ventas en el mes.</div>
+        <div className="glass rounded-xl px-3 py-4 text-sm text-white/70">Sin ventas en el mes.</div>
       ) : (
-        <div className="overflow-x-auto text-xs flex-1">
+        <div className="glass rounded-xl overflow-x-auto text-xs flex-1">
           <table className="w-full h-full border-collapse">
             <thead>
               <tr className="tabla-header text-white text-left">
