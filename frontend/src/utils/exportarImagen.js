@@ -4,6 +4,22 @@ const ANCHO_MAX_PX = 2560;
 
 const siguienteCuadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+/** Espera a que las imagenes del nodo (ej. el logo, oculto hasta la captura)
+ * terminen de cargar antes de generar la imagen; si alguna tarda demasiado
+ * o falla, sigue de todos modos para no bloquear la descarga. */
+const esperarImagenes = (nodo) =>
+  Promise.all(
+    [...nodo.querySelectorAll("img")].map((img) =>
+      img.complete
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            img.addEventListener("load", resolve, { once: true });
+            img.addEventListener("error", resolve, { once: true });
+            setTimeout(resolve, 3000);
+          })
+    )
+  );
+
 /** Marca de tiempo local para los nombres de archivo: 20261027_153045. */
 export function marcaTiempo(fecha = new Date()) {
   const p = (n) => String(n).padStart(2, "0");
@@ -25,6 +41,7 @@ export async function nodoAPng(nodo, { fondo }) {
   document.body.appendChild(contenedor);
   try {
     await siguienteCuadro();
+    await esperarImagenes(copia);
     const pixelRatio = Math.min(3, Math.max(1, ANCHO_MAX_PX / ancho));
     const blob = await toBlob(copia, { pixelRatio, backgroundColor: fondo, cacheBust: true });
     if (!blob) throw new Error("No se pudo generar la imagen");

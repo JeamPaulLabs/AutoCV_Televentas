@@ -295,6 +295,15 @@ export default function ReporteResumen({ data, tema, conFacturacion = true }) {
   const [slot, setSlot] = useState(null);
   useEffect(() => setSlot(document.getElementById("acciones-tab")), []);
 
+  // El logo de la cabecera vive oculto (.solo-captura) hasta que se captura la
+  // imagen: el navegador puede no haberlo descargado todavia, y la primera
+  // descarga falla esperando una imagen que nunca termino de cargar. Se
+  // precarga aqui para que, al primer clic, ya este lista.
+  useEffect(() => {
+    const img = new Image();
+    img.src = tema === "claro" ? logoClaro : logoOscuro;
+  }, [tema]);
+
   const barra = (
     <BarraExportar
       objetivoRef={objetivo}
