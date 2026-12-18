@@ -469,10 +469,15 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
     }));
   // Otrosí vigente: la comisión se habilita desde pct_minimo_comision de la meta
   // individual -- meta_ajustada ya viene calculada del backend (src/calculo.py).
+  // Diciembre 2026 es distinto: el otrosí no ajusta la meta, paga un bono
+  // aparte por tabla de pólizas positivas (ver src/otrosi_diciembre_2026.py) --
+  // "Meta otro sí" ahí es ese umbral real (75/50), comparado contra Positivas.
   const conOtrosi = !!otrosi && conMeta && !sinMeta && resumen.meta_mes > 0;
-  const metaAjustada = conOtrosi ? resumen.meta_ajustada : null;
+  const esTablaPolizas = otrosi?.meta_tipo === "tabla_polizas";
+  const metaAjustada = conOtrosi ? (esTablaPolizas ? resumen.meta_otrosi_individual : resumen.meta_ajustada) : null;
   const metaPrincipal = metaAjustada ?? (conMeta ? resumen.meta_mes : 0);
-  const faltanPrincipal = Math.max(Math.ceil(metaPrincipal - (resumen?.acumulado ?? 0)), 0);
+  const baseComparacion = esTablaPolizas ? nPositivas : (resumen?.acumulado ?? 0);
+  const faltanPrincipal = Math.max(Math.ceil(metaPrincipal - baseComparacion), 0);
   // La barra se dibuja sobre la meta original (100%) y marca dónde cae la ajustada.
   const escala = conMeta && resumen.meta_mes > 0 ? resumen.meta_mes : 1;
   const pctDe = (n) => Math.min((n / escala) * 100, 100);
@@ -504,16 +509,21 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
                 </div>
                 {conOtrosi && (
                   <div className="mt-1 text-sm font-semibold text-white/80 tabular-nums">
-                    Meta otro sí · otrosí {fmtPct(otrosi.pct_minimo_comision)}
+                    {esTablaPolizas ? "Meta otro sí · bono diciembre" : `Meta otro sí · otrosí ${fmtPct(otrosi.pct_minimo_comision)}`}
                     <span className="text-white/60 font-normal"> → {fmtNumero(metaAjustada)}</span>
+                  </div>
+                )}
+                {esTablaPolizas && !resumen.meta_otrosi_gate_cumplida && (
+                  <div className="mt-0.5 text-[11px] text-amber-300/80">
+                    El bono solo se paga si tu equipo llega a la meta general del otrosí (aún no se cumple).
                   </div>
                 )}
                 <div
                   className={`mt-2 inline-block text-xs font-bold px-2.5 py-1 rounded-full ${faltanPrincipal === 0 ? "chip-ok" : "chip-falta"}`}
                 >
                   {faltanPrincipal === 0
-                    ? "¡Ya alcanzaste tu meta!"
-                    : `Te faltan ${fmtNumero(faltanPrincipal)} para ${metaAjustada != null ? "habilitar tu comisión" : "tu meta"}`}
+                    ? (esTablaPolizas ? "¡Ya alcanzaste el umbral del bono!" : "¡Ya alcanzaste tu meta!")
+                    : `Te faltan ${fmtNumero(faltanPrincipal)} ${esTablaPolizas ? "positivas para el bono de diciembre" : `para ${metaAjustada != null ? "habilitar tu comisión" : "tu meta"}`}`}
                 </div>
                 <div
                   className={metaAjustada != null ? "mt-6" : "mt-3"}

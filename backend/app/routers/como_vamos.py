@@ -35,7 +35,8 @@ from src.ilio_repo import (
     ultima_actualizacion_ilio,
 )
 from src.comisiones import estado_otrosi, factor_meta
-from src.metas_repo import asesores_sin_meta, leer_metas
+from src.metas_repo import asesores_sin_meta, leer_metas, normalizar_nombre
+from src.otrosi_diciembre_2026 import calcular_otrosi_diciembre_2026, gate_para_asesor, meta_individual
 from src.pivote import (
     kpis_facturacion,
     pivote_asesor_estado,
@@ -153,6 +154,28 @@ def dashboard(
     cal = Calendario(periodo_d, fecha_corte_d)
     # Con otrosí vigente el cumplimiento se mide contra la meta ajustada.
     df_proyeccion = calcular_proyeccion(df_ventas, df_metas, cal, excluidos, factor_meta=factor_meta(otrosi))
+
+    # Diciembre 2026: el otrosí no es un % de la meta individual (ver
+    # src/comisiones.py::factor_meta) sino una tabla de bono aparte por
+    # pólizas positivas (75/90 Vanti general, 50/60 Rueda Seguro), con su
+    # propio gate de equipo/subequipo -- se calcula con el modelo real
+    # (src/otrosi_diciembre_2026.py) y se expone para que "Meta otro sí" en
+    # el tablero muestre el umbral real del documento, no meta_mes sin ajuste.
+    if otrosi is not None and periodo_d == dt.date(2026, 12, 1):
+        otrosi_dic = calcular_otrosi_diciembre_2026(df_ventas)
+        otrosi = {
+            **otrosi,
+            "meta_tipo": "tabla_polizas",
+            "gate_vanti_general": otrosi_dic["gate_vanti_general"],
+            "gate_rueda_seguro": otrosi_dic["gate_rueda_seguro"],
+            "bono_coordinadora": otrosi_dic["bono_coordinadora"],
+        }
+        df_proyeccion["asesor_norm_dic"] = df_proyeccion["asesor"].map(normalizar_nombre)
+        df_proyeccion["meta_otrosi_individual"] = df_proyeccion["asesor_norm_dic"].map(meta_individual)
+        df_proyeccion["meta_otrosi_gate_cumplida"] = df_proyeccion["asesor_norm_dic"].map(
+            lambda n: gate_para_asesor(n, otrosi_dic)["cumplida"]
+        )
+        df_proyeccion = df_proyeccion.drop(columns=["asesor_norm_dic"])
 
     df_por_dia = resumen_por_dia(df_ventas).assign(
         fecha_venta=lambda d: d["fecha_venta"].astype(str)
@@ -319,6 +342,14 @@ def dashboard(
                 "meta_ajustada": float(mi_meta_row["meta_escala_1"]) * factor_meta(otrosi),
                 "acumulado": 0,
                 "positivas": 0,
+                **(
+                    {
+                        "meta_otrosi_individual": meta_individual(mi_alias_norm),
+                        "meta_otrosi_gate_cumplida": gate_para_asesor(mi_alias_norm, calcular_otrosi_diciembre_2026(df_ventas))["cumplida"],
+                    }
+                    if otrosi is not None and periodo_d == dt.date(2026, 12, 1)
+                    else {}
+                ),
                 "pct_cumpl_acumulado": 0.0,
                 "meta_diaria": 0.0,
                 "faltan_para_meta": float(mi_meta_row["meta_escala_1"]) * factor_meta(otrosi),

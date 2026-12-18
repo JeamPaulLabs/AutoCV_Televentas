@@ -71,6 +71,23 @@ def _positivas(df: pd.DataFrame) -> pd.DataFrame:
     return df[df["nombre_estado"].isin(ESTADOS_POSITIVOS)]
 
 
+def meta_individual(asesor_norm: str) -> int:
+    """Umbral mínimo de pólizas positivas propias (desde su propio producto:
+    Vanti general o Rueda Seguro) para activar el primer nivel de la tabla
+    del bono de diciembre: 75 para el equipo Vanti general, 50 para el
+    subequipo Rueda Seguro. Esto es aparte de la meta normal (meta_escala_1
+    del acta) y solo se activa si además el equipo/subequipo llega a su gate
+    (ver gate_vanti_general / gate_rueda_seguro)."""
+    tabla = TABLA_RUEDA_SEGURO if asesor_norm in RS_ASESORES_NORM else TABLA_VANTI_GENERAL
+    return tabla[-1][0]
+
+
+def gate_para_asesor(asesor_norm: str, resultado: dict) -> dict:
+    """De calcular_otrosi_diciembre_2026(), el gate de equipo que le aplica a
+    este asesor según su producto (Rueda Seguro o Vanti general)."""
+    return resultado["gate_rueda_seguro"] if asesor_norm in RS_ASESORES_NORM else resultado["gate_vanti_general"]
+
+
 def _pago_por_tabla(n_polizas: int, n_plan2: int, tabla: list[tuple[int, int, int]]) -> tuple[int, int]:
     """(nivel alcanzado, pago total) para un asesor: busca el nivel más alto que
     alcanza con su total de pólizas (ordinarias + Plan2, cada Plan2 cuenta 1),

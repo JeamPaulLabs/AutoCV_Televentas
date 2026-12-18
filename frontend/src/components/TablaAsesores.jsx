@@ -3,6 +3,9 @@ import { SEMAFORO, nivelSemaforo } from "../utils/semaforo";
 
 
 export default function TablaAsesores({ filas, otrosi }) {
+  // Diciembre 2026: el otrosí paga un bono aparte por tabla de pólizas
+  // (75/50), no ajusta la meta como % -- ver src/otrosi_diciembre_2026.py.
+  const esTablaPolizas = otrosi?.meta_tipo === "tabla_polizas";
   const ordenadas = [...filas].sort((a, b) => b.pct_cumpl_acumulado - a.pct_cumpl_acumulado);
 
   return (
@@ -16,7 +19,9 @@ export default function TablaAsesores({ filas, otrosi }) {
             {otrosi && (
               <th
                 className="px-2.5 py-1.5 font-semibold text-right"
-                title={`Meta para habilitar comisión con el otrosí (${fmtPct(otrosi.pct_minimo_comision)} de la meta)`}
+                title={esTablaPolizas
+                  ? "Umbral de pólizas positivas para el bono de diciembre (75 Vanti general / 50 Rueda Seguro); solo paga si el equipo llega a su gate"
+                  : `Meta para habilitar comisión con el otrosí (${fmtPct(otrosi.pct_minimo_comision)} de la meta)`}
               >
                 Meta otro sí
               </th>
@@ -50,10 +55,20 @@ export default function TablaAsesores({ filas, otrosi }) {
                 <td className="px-2.5 py-1 text-right tabular-nums">{fmtNumero(fila.meta_mes)}</td>
                 {otrosi && (
                   <td className="px-2.5 py-1 text-right tabular-nums">
-                    {fmtNumero(fila.meta_ajustada)}
-                    {fila.meta_mes > 0 && fila.acumulado >= fila.meta_ajustada && (
-                      <span className="ml-1 text-xuma-green-dark" title="Ya alcanzó la meta otro sí" aria-label="alcanzada">✓</span>
-                    )}
+                    {esTablaPolizas ? fmtNumero(fila.meta_otrosi_individual) : fmtNumero(fila.meta_ajustada)}
+                    {esTablaPolizas
+                      ? fila.positivas >= fila.meta_otrosi_individual && (
+                          <span
+                            className={`ml-1 ${fila.meta_otrosi_gate_cumplida ? "text-xuma-green-dark" : "text-amber-300/80"}`}
+                            title={fila.meta_otrosi_gate_cumplida ? "Umbral alcanzado y gate de equipo cumplido" : "Umbral alcanzado, pero falta que el equipo llegue al gate"}
+                            aria-label="umbral alcanzado"
+                          >
+                            ✓
+                          </span>
+                        )
+                      : fila.meta_mes > 0 && fila.acumulado >= fila.meta_ajustada && (
+                          <span className="ml-1 text-xuma-green-dark" title="Ya alcanzó la meta otro sí" aria-label="alcanzada">✓</span>
+                        )}
                   </td>
                 )}
                 <td className="px-2.5 py-1 text-right tabular-nums">{fmtNumero(fila.acumulado)}</td>
