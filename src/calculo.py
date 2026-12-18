@@ -3,13 +3,21 @@
 Meta del mes = meta_escala_1 (la meta base del acta de comisiones; escala 2/3
 son metas de sobre-ejecución, ver escala_alcanzada). El acumulado de "Como
 vamos por asesor" cuenta TODOS los estados (incluidas canceladas), no solo
-venta positiva/efectiva -- es el conteo bruto digitado a la fecha.
+venta positiva/efectiva -- es el conteo bruto digitado a la fecha ("Cantadas"
+en pantalla). La escala/comisión se liquida sobre ese acumulado bruto, tal
+como lo define el acta.
+
+positivas cuenta solo AUDITADA WEB + ALTA TRANSACCIONAL (ESTADOS_POSITIVOS).
+pct_cumpl_acumulado (el "% de cumplimiento" que se muestra) se calcula sobre
+positivas, no sobre el acumulado bruto -- así refleja venta ya efectiva, no
+solo digitada.
 """
 from __future__ import annotations
 
 import pandas as pd
 
 from src.calendario import Calendario
+from src.ilio_repo import ESTADOS_POSITIVOS
 from src.metas_repo import normalizar_nombre
 
 
@@ -53,6 +61,7 @@ def calcular_proyeccion(
     conteos = df.groupby("asesor_norm").agg(
         asesor=("asesor", "first"),
         acumulado=("id_poliza", "count"),
+        positivas=("nombre_estado", lambda s: s.isin(ESTADOS_POSITIVOS).sum()),
     ).reset_index()
 
     metas = df_metas.set_index("asesor_norm")
@@ -63,6 +72,7 @@ def calcular_proyeccion(
     for asesor_norm in sorted(todos):
         fila_conteo = conteos[conteos["asesor_norm"] == asesor_norm]
         acumulado = int(fila_conteo["acumulado"].iloc[0]) if not fila_conteo.empty else 0
+        positivas = int(fila_conteo["positivas"].iloc[0]) if not fila_conteo.empty else 0
         nombre_mostrar = (
             fila_conteo["asesor"].iloc[0] if not fila_conteo.empty
             else metas.loc[asesor_norm, "asesor"] if asesor_norm in metas.index else asesor_norm
@@ -95,7 +105,8 @@ def calcular_proyeccion(
             "meta_mes": meta_mes,
             "meta_ajustada": meta_ajustada,
             "acumulado": acumulado,
-            "pct_cumpl_acumulado": _dividir(acumulado, meta_ajustada),
+            "positivas": positivas,
+            "pct_cumpl_acumulado": _dividir(positivas, meta_ajustada),
             "meta_diaria": meta_diaria,
             "faltan_para_meta": faltan_para_meta,
             "venta_necesaria_dia": venta_necesaria_dia,

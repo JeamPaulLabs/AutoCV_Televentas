@@ -458,7 +458,7 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
   const conMeta = !!resumen;
   const sinMeta = conMeta && resumen.categoria === "SIN META";
   const color = !conMeta || sinMeta ? WARNING : semaforo(resumen.pct_cumpl_acumulado, resumen.pct_cump_ideal);
-  const nPositivas = ventas.filter((v) => ESTADOS_ALTA.includes(v.estado)).length;
+  const nPositivas = resumen?.positivas ?? ventas.filter((v) => ESTADOS_ALTA.includes(v.estado)).length;
   const nEnProceso = ventas.filter((v) => claveEstado(v.estado) === "proceso").length;
   const conRevision = canceladasRevision || [];
   const listaCanceladas = ventas
@@ -468,8 +468,9 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
       revision: conRevision.find((c) => normContratoJs(c.numero_contrato) === normContratoJs(venta.contrato)),
     }));
   // Otrosí vigente: la comisión se habilita desde pct_minimo_comision de la meta
-  // individual -- se le ajusta la meta a todo asesor que tenga una.
-  const metaAjustada = otrosi && conMeta && !sinMeta && resumen.meta_mes > 0 ? resumen.meta_mes * otrosi.pct_minimo_comision : null;
+  // individual -- meta_ajustada ya viene calculada del backend (src/calculo.py).
+  const conOtrosi = !!otrosi && conMeta && !sinMeta && resumen.meta_mes > 0;
+  const metaAjustada = conOtrosi ? resumen.meta_ajustada : null;
   const metaPrincipal = metaAjustada ?? (conMeta ? resumen.meta_mes : 0);
   const faltanPrincipal = Math.max(Math.ceil(metaPrincipal - (resumen?.acumulado ?? 0)), 0);
   // La barra se dibuja sobre la meta original (100%) y marca dónde cae la ajustada.
@@ -489,9 +490,9 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
         )}
 
         {conMeta && (
-          <section className="glass rounded-2xl px-4 py-3" aria-label={metaAjustada != null ? "Meta ajustada" : "Meta del mes"}>
+          <section className="glass rounded-2xl px-4 py-3" aria-label="Meta del mes">
             <div className="text-[11px] uppercase tracking-wide text-white/60 font-semibold">
-              {metaAjustada != null ? `Meta ajustada · otrosí ${fmtPct(otrosi.pct_minimo_comision)}` : "Meta del mes"} · Categoría {resumen.categoria}
+              Meta del mes · Categoría {resumen.categoria}
             </div>
             {sinMeta ? (
               <p className="mt-2 text-sm text-white/70">Todavía no tienes una meta asignada este mes.</p>
@@ -499,8 +500,14 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
               <>
                 <div className="mt-1 text-4xl font-extrabold text-white tabular-nums leading-none">
                   {fmtNumero(resumen.acumulado)}
-                  <span className="text-lg font-semibold text-white/60"> / {fmtNumero(metaPrincipal)}</span>
+                  <span className="text-lg font-semibold text-white/60"> / {fmtNumero(resumen.meta_mes)}</span>
                 </div>
+                {conOtrosi && (
+                  <div className="mt-1 text-sm font-semibold text-white/80 tabular-nums">
+                    Meta otro sí · otrosí {fmtPct(otrosi.pct_minimo_comision)}
+                    <span className="text-white/60 font-normal"> → {fmtNumero(metaAjustada)}</span>
+                  </div>
+                )}
                 <div
                   className={`mt-2 inline-block text-xs font-bold px-2.5 py-1 rounded-full ${faltanPrincipal === 0 ? "chip-ok" : "chip-falta"}`}
                 >
@@ -511,7 +518,7 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
                 <div
                   className={metaAjustada != null ? "mt-6" : "mt-3"}
                   role="img"
-                  aria-label={`Positivas ${nPositivas} y acumulado ${resumen.acumulado} sobre una meta de ${fmtNumero(metaPrincipal)}`}
+                  aria-label={`Positivas ${nPositivas} y cantadas ${resumen.acumulado} sobre una meta de ${fmtNumero(metaPrincipal)}`}
                 >
                   <div className="relative h-3 rounded-full bg-white/10">
                     <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pctDe(resumen.acumulado)}%`, background: "rgb(0 205 147 / 0.35)" }} />
@@ -519,21 +526,21 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
                     {metaAjustada != null && (
                       <div className="absolute -top-1 -bottom-1 w-0.5 rounded bg-white" style={{ left: `${pctDe(metaAjustada)}%` }}>
                         <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[10px] text-white/60 whitespace-nowrap">
-                          Meta ajustada · {fmtNumero(metaAjustada)}
+                          Meta otro sí · {fmtNumero(metaAjustada)}
                         </span>
                       </div>
                     )}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-white/60">
                     <span><i className="inline-block w-2 h-2 rounded-sm mr-1.5 bg-xuma-green-light" />Positivas {fmtNumero(nPositivas)}</span>
-                    <span><i className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: "rgb(0 205 147 / 0.45)" }} />Acumulado {fmtNumero(resumen.acumulado)}</span>
+                    <span><i className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: "rgb(0 205 147 / 0.45)" }} />Cantadas {fmtNumero(resumen.acumulado)}</span>
                   </div>
                   <div className="mt-1 text-[11px] text-white/60">
                     Ideal a la fecha: {fmtPct(resumen.pct_cump_ideal)} · cumplimiento: {fmtPct(resumen.pct_cumpl_acumulado)}
                   </div>
                   <div className="mt-1 text-[11px] text-white/60">
                     Forecast de cierre: <b className="text-white tabular-nums">{fmtNumero(resumen.forecast)}</b> ({fmtPct(resumen.pct_forecast)}
-                    {otrosi ? " de la meta ajustada" : " de la meta"})
+                    {otrosi ? " de la meta otro sí" : " de la meta"})
                   </div>
                 </div>
               </>
@@ -544,7 +551,7 @@ export default function MiResumenAsesor({ resumen, detalleDiaDia, canceladasRevi
         {conMeta && !sinMeta && (
           <div className="grid grid-cols-3 gap-2" aria-label="Resumen de ventas">
             {[
-              ["Acumulado", resumen.acumulado, "text-white", "Todas las ventas del mes"],
+              ["Cantadas", resumen.acumulado, "text-white", "Todas las ventas del mes, incluidas canceladas"],
               ["Positivas", nPositivas, "est-pos", "Auditada Web + Alta Transaccional"],
               ["En proceso", nEnProceso, "est-proc", "Digitada Web, aún sin auditar"],
             ].map(([etiqueta, valor, clase, ayuda]) => (

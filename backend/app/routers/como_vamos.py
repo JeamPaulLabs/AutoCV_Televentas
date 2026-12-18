@@ -318,6 +318,7 @@ def dashboard(
                 "meta_mes": int(mi_meta_row["meta_escala_1"]),
                 "meta_ajustada": float(mi_meta_row["meta_escala_1"]) * factor_meta(otrosi),
                 "acumulado": 0,
+                "positivas": 0,
                 "pct_cumpl_acumulado": 0.0,
                 "meta_diaria": 0.0,
                 "faltan_para_meta": float(mi_meta_row["meta_escala_1"]) * factor_meta(otrosi),
