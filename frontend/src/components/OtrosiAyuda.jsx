@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fmtNumero, fmtPct } from "../utils/formato";
+import { fmtMoney, fmtNumero, fmtPct } from "../utils/formato";
 
 const VISTO_KEY = "como-vamos-televentas:otrosi-visto";
 
@@ -72,6 +72,14 @@ export default function OtrosiAyuda({ otrosi, miResumen }) {
   const faltan = Math.max((otrosi.meta_equipo_altas_positivas ?? 0) - otrosi.altas_positivas, 0);
   const miMeta = miResumen && miResumen.categoria !== "SIN META" && miResumen.meta_mes > 0 ? miResumen : null;
 
+  // Diciembre 2026: el otrosí no baja la meta, paga un bono aparte por tabla
+  // de pólizas (ver src/otrosi_diciembre_2026.py) -- explicación distinta.
+  const esTablaPolizas = otrosi.meta_tipo === "tabla_polizas";
+  const grupoRS = miMeta?.meta_otrosi_individual === 50;
+  const gate = esTablaPolizas ? (grupoRS ? otrosi.gate_rueda_seguro : otrosi.gate_vanti_general) : null;
+  const tabla = esTablaPolizas ? (grupoRS ? otrosi.tablas?.rueda_seguro : otrosi.tablas?.vanti_general) : null;
+  const misPositivas = miResumen?.positivas ?? 0;
+
   return (
     // Apilado arriba del botón flotante de CRM del portal (esquina inferior
     // derecha, fuera de este repo) en vez de al lado: a cualquier ancho que
@@ -99,61 +107,117 @@ export default function OtrosiAyuda({ otrosi, miResumen }) {
             </button>
           </div>
 
-          {condEquipo && (
-          <Paso n="1" titulo="Todos sumamos para una meta de equipo">
-            <Barra
-              etiqueta="Altas positivas del equipo"
-              pct={otrosi.pct_avance}
-              color="#00cd93"
-              valor={`${fmtNumero(otrosi.altas_positivas)} / ${fmtNumero(otrosi.meta_equipo_altas_positivas)}`}
-            />
-            <p className="mt-1.5 text-xs text-white/80">
-              {cumplida
-                ? "¡Meta de equipo cumplida! Ya se habilita el beneficio."
-                : `Faltan ${fmtNumero(faltan)} altas. Cuentan las ventas en estado Auditada Web y Alta Transaccional.`}
-            </p>
-            {otrosi.desglose && (
-              <p className="mt-1.5 text-[11px] text-white/60">
-                Suman las 4 líneas de producto: Cuota Protegida + Combo Vida ({fmtNumero(otrosi.desglose.cp_pcv)}),
-                {" "}Billetera ({fmtNumero(otrosi.desglose.billetera)}) y Rueda Seguro ({fmtNumero(otrosi.desglose.rueda_seguro)}).
-              </p>
-            )}
-          </Paso>
-          )}
+          {esTablaPolizas ? (
+            <>
+              <Paso n="1" titulo={`El equipo ${grupoRS ? "Rueda Seguro" : "Vanti general"} debe llegar a su propia meta`}>
+                <div className="space-y-2">
+                  <Barra
+                    etiqueta="Altas positivas del equipo"
+                    pct={gate.meta_altas ? gate.altas_positivas / gate.meta_altas : 0}
+                    color="#00cd93"
+                    valor={`${fmtNumero(gate.altas_positivas)} / ${fmtNumero(gate.meta_altas)}`}
+                  />
+                  {gate.meta_plan2 != null && (
+                    <Barra
+                      etiqueta="Plan 2 (incl. Billetera Protegida)"
+                      pct={gate.meta_plan2 ? gate.plan2 / gate.meta_plan2 : 0}
+                      color="#00cd93"
+                      valor={`${fmtNumero(gate.plan2)} / ${fmtNumero(gate.meta_plan2)}`}
+                    />
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs text-white/80">
+                  {gate.cumplida
+                    ? "¡Meta cumplida! Ya se paga el bono a quien llegue a su propio umbral."
+                    : "Mientras tu equipo no llegue aquí, nadie cobra el bono aunque ya tenga su propio umbral."}
+                </p>
+              </Paso>
 
-          <Paso n={condEquipo ? "2" : "1"} titulo={condEquipo ? "Si el equipo lo logra, tu meta baja" : `Tu comisión se habilita desde el ${fmtPct(pctMin)} de tu meta`}>
-            <div className="space-y-2">
-              <Barra
-                etiqueta="Sin otrosí"
-                pct={1}
-                color="#8b90a8"
-                valor={miMeta ? fmtNumero(miMeta.meta_mes) : "100% de tu meta"}
-              />
-              <Barra
-                etiqueta="Con otrosí"
-                pct={pctMin}
-                color="#00cd93"
-                valor={miMeta ? fmtNumero(miMeta.meta_mes * pctMin) : `${fmtPct(pctMin)} de tu meta`}
-              />
-            </div>
-            <p className="mt-1.5 text-xs text-white/80">
-              {miMeta
-                ? `Para cobrar comisión te bastaría llegar a ${fmtNumero(miMeta.meta_mes * pctMin)} (tienes ${fmtNumero(miMeta.acumulado)}).`
-                : `Tu comisión se habilita desde el ${fmtPct(pctMin)} de tu meta, no desde el 100%.`}
-            </p>
-          </Paso>
+              <Paso n="2" titulo="Si tu equipo lo logra, cobras según tus propias pólizas">
+                <div className="space-y-2">
+                  {(tabla || []).map((t) => (
+                    <Barra
+                      key={t.nivel}
+                      etiqueta={`Desde ${fmtNumero(t.nivel)} pólizas propias`}
+                      pct={t.nivel ? misPositivas / t.nivel : 0}
+                      color="#00cd93"
+                      valor={fmtMoney(t.pago_base)}
+                    />
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-white/80">
+                  Tienes {fmtNumero(misPositivas)} pólizas positivas propias. Cada venta Plan 2 (o Billetera Protegida)
+                  propia suma igual al nivel, pero además paga un extra aparte por cada una (doble tarifa).
+                </p>
+              </Paso>
 
-          {condEquipo ? (
-            <Paso n="3" titulo="Si el equipo no llega">
-              <p className="text-xs text-white/80">Se liquida con el esquema principal, con el 100% de la meta.</p>
-            </Paso>
+              <Paso n="3" titulo="Bono aparte de Coordinación Comercial">
+                <p className="text-xs text-white/80">
+                  Si el equipo llega a {fmtNumero(otrosi.bono_coordinadora?.meta_altas)} altas positivas, se paga un
+                  bono único de {fmtMoney(otrosi.bono_coordinadora_valor)} a Coordinación Comercial, aparte de todo lo
+                  anterior.
+                </p>
+              </Paso>
+            </>
           ) : (
-            <Paso n="2" titulo="No depende de lo que haga el resto del equipo">
-              <p className="text-xs text-white/80">
-                Solo cuenta tu propio cumplimiento: no se exige una meta general de altas del equipo. Las ventas
-                canceladas por fallas de audio atribuibles a la operación se reconocen y se pagan.
-              </p>
-            </Paso>
+            <>
+              {condEquipo && (
+              <Paso n="1" titulo="Todos sumamos para una meta de equipo">
+                <Barra
+                  etiqueta="Altas positivas del equipo"
+                  pct={otrosi.pct_avance}
+                  color="#00cd93"
+                  valor={`${fmtNumero(otrosi.altas_positivas)} / ${fmtNumero(otrosi.meta_equipo_altas_positivas)}`}
+                />
+                <p className="mt-1.5 text-xs text-white/80">
+                  {cumplida
+                    ? "¡Meta de equipo cumplida! Ya se habilita el beneficio."
+                    : `Faltan ${fmtNumero(faltan)} altas. Cuentan las ventas en estado Auditada Web y Alta Transaccional.`}
+                </p>
+                {otrosi.desglose && (
+                  <p className="mt-1.5 text-[11px] text-white/60">
+                    Suman las 4 líneas de producto: Cuota Protegida + Combo Vida ({fmtNumero(otrosi.desglose.cp_pcv)}),
+                    {" "}Billetera ({fmtNumero(otrosi.desglose.billetera)}) y Rueda Seguro ({fmtNumero(otrosi.desglose.rueda_seguro)}).
+                  </p>
+                )}
+              </Paso>
+              )}
+
+              <Paso n={condEquipo ? "2" : "1"} titulo={condEquipo ? "Si el equipo lo logra, tu meta baja" : `Tu comisión se habilita desde el ${fmtPct(pctMin)} de tu meta`}>
+                <div className="space-y-2">
+                  <Barra
+                    etiqueta="Sin otrosí"
+                    pct={1}
+                    color="#8b90a8"
+                    valor={miMeta ? fmtNumero(miMeta.meta_mes) : "100% de tu meta"}
+                  />
+                  <Barra
+                    etiqueta="Con otrosí"
+                    pct={pctMin}
+                    color="#00cd93"
+                    valor={miMeta ? fmtNumero(miMeta.meta_mes * pctMin) : `${fmtPct(pctMin)} de tu meta`}
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-white/80">
+                  {miMeta
+                    ? `Para cobrar comisión te bastaría llegar a ${fmtNumero(miMeta.meta_mes * pctMin)} (tienes ${fmtNumero(miMeta.acumulado)}).`
+                    : `Tu comisión se habilita desde el ${fmtPct(pctMin)} de tu meta, no desde el 100%.`}
+                </p>
+              </Paso>
+
+              {condEquipo ? (
+                <Paso n="3" titulo="Si el equipo no llega">
+                  <p className="text-xs text-white/80">Se liquida con el esquema principal, con el 100% de la meta.</p>
+                </Paso>
+              ) : (
+                <Paso n="2" titulo="No depende de lo que haga el resto del equipo">
+                  <p className="text-xs text-white/80">
+                    Solo cuenta tu propio cumplimiento: no se exige una meta general de altas del equipo. Las ventas
+                    canceladas por fallas de audio atribuibles a la operación se reconocen y se pagan.
+                  </p>
+                </Paso>
+              )}
+            </>
           )}
 
           <details className="text-xs text-white/75 border-t border-white/10 pt-3">

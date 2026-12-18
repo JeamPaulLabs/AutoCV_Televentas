@@ -169,6 +169,8 @@ def dashboard(
             "gate_vanti_general": otrosi_dic["gate_vanti_general"],
             "gate_rueda_seguro": otrosi_dic["gate_rueda_seguro"],
             "bono_coordinadora": otrosi_dic["bono_coordinadora"],
+            "tablas": otrosi_dic["tablas"],
+            "bono_coordinadora_valor": otrosi_dic["bono_coordinadora_valor"],
         }
         df_proyeccion["asesor_norm_dic"] = df_proyeccion["asesor"].map(normalizar_nombre)
         df_proyeccion["meta_otrosi_individual"] = df_proyeccion["asesor_norm_dic"].map(meta_individual)

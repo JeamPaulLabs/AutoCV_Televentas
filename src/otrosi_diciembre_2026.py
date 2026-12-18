@@ -148,6 +148,15 @@ def calcular_otrosi_diciembre_2026(df_ventas: pd.DataFrame) -> dict:
                 })
 
     return {
+        "tablas": {
+            "vanti_general": [
+                {"nivel": n, "pago_base": b, "extra_plan2": e} for n, b, e in reversed(TABLA_VANTI_GENERAL)
+            ],
+            "rueda_seguro": [
+                {"nivel": n, "pago_base": b, "extra_plan2": e} for n, b, e in reversed(TABLA_RUEDA_SEGURO)
+            ],
+        },
+        "bono_coordinadora_valor": BONO_COORDINADORA,
         "gate_vanti_general": {
             "cumplida": gate_general,
             "altas_positivas": altas_equipo_general, "meta_altas": GATE_EQUIPO_GENERAL_ALTAS,
