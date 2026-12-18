@@ -177,6 +177,12 @@ def dashboard(
         df_proyeccion["meta_otrosi_gate_cumplida"] = df_proyeccion["asesor_norm_dic"].map(
             lambda n: gate_para_asesor(n, otrosi_dic)["cumplida"]
         )
+        # El "% Cumpl. (otro sí)" debe medirse contra la meta otro sí real
+        # (75/50), no contra la meta normal -- pct_cump_ideal no cambia: es
+        # dias_laborados/dias_colectivo, independiente de cuál meta se use.
+        df_proyeccion["pct_cumpl_acumulado"] = (
+            df_proyeccion["positivas"] / df_proyeccion["meta_otrosi_individual"]
+        ).where(df_proyeccion["meta_otrosi_individual"] > 0, 0.0)
         df_proyeccion = df_proyeccion.drop(columns=["asesor_norm_dic"])
 
     df_por_dia = resumen_por_dia(df_ventas).assign(
