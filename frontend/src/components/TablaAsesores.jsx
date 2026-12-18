@@ -1,40 +1,100 @@
+import { useMemo, useState } from "react";
 import { fmtMoney, fmtNumero, fmtPct } from "../utils/formato";
 import { SEMAFORO, nivelSemaforo } from "../utils/semaforo";
 
+/** Encabezado clicable: alterna desc/asc del campo que representa. Flecha
+ * solo visible en la columna activa. */
+function Th({ col, sortCol, sortDir, onClick, align, title, children }) {
+  const activa = sortCol === col;
+  return (
+    <th
+      className={`px-2.5 py-1.5 font-semibold cursor-pointer select-none hover:bg-white/10 transition-colors ${align === "right" ? "text-right" : ""} ${activa ? "text-white" : ""}`}
+      onClick={onClick}
+      title={title}
+      aria-sort={activa ? (sortDir === "desc" ? "descending" : "ascending") : "none"}
+    >
+      <span className={`inline-flex items-center gap-1 ${align === "right" ? "flex-row-reverse" : ""}`}>
+        {children}
+        <span className={`text-[9px] ${activa ? "opacity-100" : "opacity-0"}`} aria-hidden="true">
+          {sortDir === "desc" ? "▼" : "▲"}
+        </span>
+      </span>
+    </th>
+  );
+}
 
 export default function TablaAsesores({ filas, otrosi }) {
   // Diciembre 2026: el otrosí paga un bono aparte por tabla de pólizas
   // (75/50), no ajusta la meta como % -- ver src/otrosi_diciembre_2026.py.
   const esTablaPolizas = otrosi?.meta_tipo === "tabla_polizas";
-  const ordenadas = [...filas].sort((a, b) => b.pct_cumpl_acumulado - a.pct_cumpl_acumulado);
+
+  // Cualquier encabezado se puede clicar para ordenar por esa columna; un
+  // segundo clic sobre la misma invierte el orden (mayor a menor / menor a
+  // mayor). Por defecto, igual que antes: % de cumplimiento, de mayor a menor.
+  const [sortCol, setSortCol] = useState("pct_cumpl_acumulado");
+  const [sortDir, setSortDir] = useState("desc");
+
+  const valorDe = (fila, col) => {
+    if (col === "meta_otro_si") return esTablaPolizas ? fila.meta_otrosi_individual : fila.meta_ajustada;
+    return fila[col];
+  };
+
+  function alOrdenar(col) {
+    if (col === sortCol) {
+      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setSortCol(col);
+      // Texto (asesor/categoría/escala) se lee mejor empezando ascendente (A-Z).
+      setSortDir(["asesor", "categoria", "escala_alcanzada"].includes(col) ? "asc" : "desc");
+    }
+  }
+
+  const ordenadas = useMemo(() => {
+    const signo = sortDir === "desc" ? -1 : 1;
+    return [...filas].sort((a, b) => {
+      const va = valorDe(a, sortCol);
+      const vb = valorDe(b, sortCol);
+      if (typeof va === "string" || typeof vb === "string") {
+        return signo * String(va ?? "").localeCompare(String(vb ?? ""));
+      }
+      return signo * ((va ?? 0) - (vb ?? 0));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filas, sortCol, sortDir, esTablaPolizas]);
+
+  const thProps = (col, extra = {}) => ({ col, sortCol, sortDir, onClick: () => alOrdenar(col), ...extra });
 
   return (
     <div className="glass rounded-xl overflow-auto text-xs max-h-[calc(100vh-230px)] min-h-[260px]">
       <table className="w-full border-collapse min-w-[980px]">
         <thead>
           <tr className="tabla-header text-white text-left sticky top-0 z-10">
-            <th className="px-2.5 py-1.5 font-semibold">Asesor</th>
-            <th className="px-2.5 py-1.5 font-semibold">Categoría</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right">Meta</th>
+            <Th {...thProps("asesor")}>Asesor</Th>
+            <Th {...thProps("categoria")}>Categoría</Th>
+            <Th {...thProps("meta_mes", { align: "right" })}>Meta</Th>
             {otrosi && (
-              <th
-                className="px-2.5 py-1.5 font-semibold text-right"
-                title={esTablaPolizas
-                  ? "Umbral de pólizas positivas para el bono de diciembre (75 Vanti general / 50 Rueda Seguro); solo paga si el equipo llega a su gate"
-                  : `Meta para habilitar comisión con el otrosí (${fmtPct(otrosi.pct_minimo_comision)} de la meta)`}
+              <Th
+                {...thProps("meta_otro_si", {
+                  align: "right",
+                  title: esTablaPolizas
+                    ? "Umbral de pólizas positivas para el bono de diciembre (75 Vanti general / 50 Rueda Seguro); solo paga si el equipo llega a su gate"
+                    : `Meta para habilitar comisión con el otrosí (${fmtPct(otrosi.pct_minimo_comision)} de la meta)`,
+                })}
               >
                 Meta otro sí
-              </th>
+              </Th>
             )}
-            <th className="px-2.5 py-1.5 font-semibold text-right" title="Todos los estados, incluidas canceladas">Cantadas</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right" title="Auditada Web + Alta Transaccional">Positivas</th>
-            <th className="px-2.5 py-1.5 font-semibold" title={otrosi ? "Sobre la meta ajustada por el otrosí" : undefined}>% Cumpl.{otrosi ? " (otro sí)" : ""}</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right">% Cumpl. ideal</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right">Venta/día</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right">Forecast</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right">% Forecast</th>
-            <th className="px-2.5 py-1.5 font-semibold">Escala</th>
-            <th className="px-2.5 py-1.5 font-semibold text-right">Base a pagar</th>
+            <Th {...thProps("acumulado", { align: "right", title: "Todos los estados, incluidas canceladas" })}>Cantadas</Th>
+            <Th {...thProps("positivas", { align: "right", title: "Auditada Web + Alta Transaccional" })}>Positivas</Th>
+            <Th {...thProps("pct_cumpl_acumulado", { title: otrosi ? "Sobre la meta ajustada por el otrosí" : undefined })}>
+              % Cumpl.{otrosi ? " (otro sí)" : ""}
+            </Th>
+            <Th {...thProps("pct_cump_ideal", { align: "right" })}>% Cumpl. ideal</Th>
+            <Th {...thProps("venta_necesaria_dia", { align: "right" })}>Venta/día</Th>
+            <Th {...thProps("forecast", { align: "right" })}>Forecast</Th>
+            <Th {...thProps("pct_forecast", { align: "right" })}>% Forecast</Th>
+            <Th {...thProps("escala_alcanzada")}>Escala</Th>
+            <Th {...thProps("base_pago_proyectada", { align: "right" })}>Base a pagar</Th>
           </tr>
         </thead>
         <tbody>
