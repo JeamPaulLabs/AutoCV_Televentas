@@ -48,3 +48,36 @@ periodos:
         texto: "Las demás disposiciones, términos, condiciones, políticas y criterios establecidos en el esquema de comisiones principal que no sean modificados expresamente mediante el presente otrosí se mantienen vigentes y de obligatorio cumplimiento. El presente documento modifica únicamente las condiciones expresamente señaladas en este otrosí."
       - titulo: "Cancelaciones por fluctuación de audio"
         texto: "Para el mes de noviembre de 2026, las ventas que sean canceladas como consecuencia de fluctuaciones o fallas de audio atribuibles a la operación serán reconocidas y pagadas al asesor, siempre que se pueda validar que la venta fue realizada, que fue efectivamente gestionada y que la cancelación obedeció a dicha novedad técnica. Estas ventas también serán contabilizadas dentro de la ejecución comercial del asesor y del resultado general del equipo para efectos del cumplimiento de las metas establecidas en el presente otrosí."
+  "2026-12":
+    # OJO: a diferencia de sept/oct/nov, el otrosi de diciembre NO reduce un
+    # % de la meta normal -- reemplaza la condicion de pago por una tabla
+    # plana de polizas (75/90 para el equipo Vanti general con CP y PCV,
+    # 50/60 para Rueda Seguro de Breiner y Konny) mas un bono fijo aparte
+    # para la Coordinadora Comercial. El motor actual (src/comisiones.py,
+    # factor_meta) solo sabe aplicar "% de la meta individual" -- no hay
+    # forma de expresar esa tabla con los campos de abajo. Por eso aqui se
+    # deja pct_minimo_comision en 1.0 (sin ajuste real: el calculo sigue
+    # midiendo contra la meta de siempre, en vez de contra la tabla de
+    # polizas del otrosi) y meta_equipo_altas_positivas en null. Esta
+    # seccion es SOLO para que el asesor lea el texto del otrosi en
+    # pantalla -- el % de cumplimiento que muestra el tablero en diciembre
+    # NO refleja todavia esta condicion especial. Implementar el calculo
+    # real requiere codigo nuevo en src/calculo.py y src/comisiones.py.
+    otrosi_activo: true
+    meta_equipo_altas_positivas: null
+    pct_minimo_comision: 1.0
+    fecha_documento: "2026-12-15"
+    documento: "Otrosí, esquema de comisión diciembre 2026 (texto informativo -- cálculo pendiente de implementar)"
+    reglas:
+      - titulo: "Aviso: este cálculo todavía no aplica el otrosí de diciembre"
+        texto: "El otrosí de diciembre cambia la forma de habilitar la comisión por una tabla de pólizas, distinta a la de los meses anteriores. El tablero todavía mide el cumplimiento contra la meta normal del mes (sin el ajuste de diciembre) mientras se programa el cálculo nuevo; usa este texto como referencia de las condiciones firmadas, no el % de cumplimiento mostrado."
+      - titulo: "Equipo Vanti (Cuota Protegida y Plan Combo Vida)"
+        texto: "Para diciembre de 2026 se habilita el pago de comisión individual a partir de la póliza número setenta y cinco (75) en estado positiva (tabla: 75 pólizas = $225.000; 90 pólizas = $450.000, doble valor por póliza en Plan 2 de Cuota Protegida), siempre que el equipo de Televentas alcance un mínimo de 1.500 altas positivas en el periodo y de estas cumplan con una meta mínima de 195 ventas del producto Plan 2 (incluyendo Billetera Protegida para esta medición). La meta de 1.500 altas se evalúa de forma global para todo el equipo, sin validación individual."
+      - titulo: "Equipo Rueda Seguro (Breiner y Konny)"
+        texto: "Para diciembre de 2026, en el equipo de Rueda Seguro se habilita el pago de comisión a cada asesor desde la póliza número cincuenta (50) en estado positiva (tabla: 50 pólizas = $150.000; 60 pólizas = $300.000, doble valor por póliza en Plan 2 de Rueda Seguro), siempre que ese equipo alcance un mínimo de 100 altas positivas en el periodo. La medición de pólizas (50 o 60) es individual; la condición de 100 altas es general para ese equipo."
+      - titulo: "Coordinación Comercial (Martha Carvajal)"
+        texto: "Si no se cumple la meta principal de la Coordinación Comercial (2.600 ventas: 2.300 inducido/voluntarios, 150 Billetera Protegida, 150 Rueda Seguro -- base $960.000), se habilita como alternativa un pago único de $500.000 si el equipo de Televentas alcanza 1.500 ventas positivas de productos de la aseguradora Zurich durante diciembre de 2026. No se reconoce pago adicional por sobreejecución de esas 1.500 ventas."
+      - titulo: "Cancelaciones por fluctuación de audio"
+        texto: "Para diciembre de 2026, las ventas canceladas por fluctuaciones o fallas de audio atribuibles a la operación se reconocen y pagan al asesor que realizó la venta, siempre que se valide que fue efectivamente gestionada y que la cancelación obedeció a esa novedad técnica. Estas ventas cuentan en la ejecución comercial del asesor, pero no se toman en cuenta para el cumplimiento de las metas de equipo establecidas en este otrosí (1.500 o 100 altas, según el equipo)."
+      - titulo: "Vigencia"
+        texto: "Las condiciones de este otrosí aplican única y exclusivamente a la liquidación de diciembre de 2026. A partir del mes siguiente rige de nuevo el esquema de comisiones principal, salvo que se establezca formalmente una modificación posterior."

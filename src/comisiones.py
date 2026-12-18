@@ -113,7 +113,18 @@ def estado_otrosi(
 def factor_meta(otrosi: dict | None) -> float:
     """Fracción de la meta individual desde la que se habilita la comisión: el
     % mínimo del otrosí cuando su condición (si la tiene) está cumplida; 1.0
-    (meta completa) si no hay otrosí o no se cumplió la condición del equipo."""
+    (meta completa) si no hay otrosí o no se cumplió la condición del equipo.
+
+    LIMITACION (diciembre 2026): este modelo solo sabe aplicar "% de la meta
+    individual". El otrosí de diciembre 2026 (ver config/esquema_comisiones.yml,
+    periodo "2026-12") no es eso -- es una tabla plana de pólizas (75/90 para
+    Vanti general, 50/60 para Rueda Seguro) más un bono fijo aparte para la
+    Coordinación Comercial. Por eso ese periodo queda cargado con
+    pct_minimo_comision=1.0 (sin efecto real sobre el cálculo) solo para que
+    el texto del otrosí se muestre al asesor; el % de cumplimiento que calcula
+    esta función en diciembre NO refleja la condición real firmada. Para
+    calcularla de verdad hace falta un modelo nuevo (tabla por pólizas), no
+    un ajuste de este factor."""
     if otrosi and otrosi.get("condicion_equipo_cumplida"):
         return float(otrosi["pct_minimo_comision"])
     return 1.0
